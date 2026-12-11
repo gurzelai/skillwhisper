@@ -182,3 +182,11 @@ def test_project_path_with_shell_characters_not_suggested(home, capsys, monkeypa
     indexed(home, capsys)
     (home / "projects/billing/.claude/skills/invoice-generator/SKILL.md").unlink()
     assert hook(monkeypatch, capsys, home, "make me an invoice generator") == {}
+
+
+def test_shared_first_letters_are_not_enough(home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
+    make(home / "projects/social/.claude/skills", "instagram-stats", "Summarize an account")
+    indexed(home, capsys)
+    assert hook(monkeypatch, capsys, home, "install the hooks and update the stats page") == {}
+    out = hook(monkeypatch, capsys, home, "show the stats of my instagram", session="s2")
+    assert '"instagram-stats"' in out["systemMessage"]

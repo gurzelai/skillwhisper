@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 import time
@@ -16,7 +17,8 @@ from skillwhisper.scanner import Skill, index_path, read_index
 THRESHOLD = 4  # e.g. one name word plus one description word (a lone name word is not enough)
 NAME_WEIGHT, DESC_WEIGHT = 3, 1
 MIN_WORD = 3
-STEM = 5  # shortcut: compare the first 5 letters so invoice/invoices match; upgrade if noisy
+STEM = 5  # words are compared only when their first 5 letters match...
+PREFIX_SHARE = 0.6  # ...and their shared start covers 60% of the longer word
 SAFE_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")  # SKILL.md may come from untrusted repos
 SAFE_PATH = re.compile(
     r"[\w./@+:~ -]{1,300}"
@@ -39,15 +41,33 @@ def _fold(text: str) -> str:
     return fold(text)
 
 
-def stems(text: str) -> set[str]:
-    words = re.findall(r"[a-z0-9]+", _fold(text))
-    return {w[:STEM] for w in words if len(w) >= MIN_WORD and w not in STOPWORDS}
+def words(text: str) -> set[str]:
+    found = re.findall(r"[a-z0-9]+", _fold(text))
+    return {w for w in found if len(w) >= MIN_WORD and w not in STOPWORDS}
+
+
+def _by_stem(text: str) -> dict[str, set[str]]:
+    groups: dict[str, set[str]] = {}
+    for w in words(text):
+        groups.setdefault(w[:STEM], set()).add(w)
+    return groups
+
+
+def _close(a: str, b: str) -> bool:
+    """Same stem and a shared start long enough: invoice/invoices yes, install/instagram no."""
+    return len(os.path.commonprefix([a, b])) >= PREFIX_SHARE * max(len(a), len(b))
+
+
+def _hit(word: str, groups: dict[str, set[str]]) -> bool:
+    return any(_close(word, w) for w in groups.get(word[:STEM], ()))
 
 
 def score(prompt: set[str], skill: Skill) -> int:
-    strong = stems(skill.name) | stems(" ".join(skill.tags))
-    weak = stems(skill.description)
-    return sum(NAME_WEIGHT if w in strong else DESC_WEIGHT for w in prompt if w in strong | weak)
+    strong = _by_stem(f"{skill.name} {' '.join(skill.tags)}")
+    weak = _by_stem(skill.description)
+    return sum(
+        NAME_WEIGHT if _hit(w, strong) else DESC_WEIGHT if _hit(w, weak) else 0 for w in prompt
+    )
 
 
 def invisible(skill: Skill, cwd: Path) -> bool:
@@ -59,7 +79,7 @@ def invisible(skill: Skill, cwd: Path) -> bool:
 
 
 def best_match(skills: list[Skill], prompt: str, cwd: Path, seen: set[str]) -> Skill | None:
-    words = stems(prompt)
+    prompt_words = words(prompt)
     best: tuple[int, Skill] | None = None
     for s in skills:
         if (
@@ -71,7 +91,7 @@ def best_match(skills: list[Skill], prompt: str, cwd: Path, seen: set[str]) -> S
             or not Path(s.path).is_file()
         ):
             continue
-        sc = score(words, s)
+        sc = score(prompt_words, s)
         if sc >= THRESHOLD and (best is None or sc > best[0]):
             best = (sc, s)
     return best[1] if best else None
