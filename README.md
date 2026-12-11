@@ -7,7 +7,7 @@
 [![Python](https://img.shields.io/pypi/pyversions/skillwhisper)](https://pypi.org/project/skillwhisper/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-![Skillwhisper demo: search, tag and undo in the dashboard, then the hint inside a Claude session](docs/demo.gif)
+![Skillwhisper demo: search, tag and undo in the dashboard, then the hint inside a Claude session](https://raw.githubusercontent.com/gurzelai/skillwhisper/main/docs/demo.gif)
 
 You write a [Claude skill](https://code.claude.com/docs/en/skills) because a task took you two hours and forty prompts, and you know you'll need it again. Three months later you need it again, and you do it all by hand. You forgot the skill existed.
 
