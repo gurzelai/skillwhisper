@@ -53,7 +53,7 @@ def test_suggests_matching_skill(home, capsys, monkeypatch):  # type: ignore[no-
     indexed(home, capsys)
     out = hook(monkeypatch, capsys, home)
     proj = home / "projects/billing"
-    expected = f'💡 You have the skill "invoice-generator" in billing — use it with: claude --add-dir {proj} /invoice-generator'  # noqa: E501
+    expected = f'💡 You have the skill "invoice-generator" in billing — use it with: claude --add-dir {proj}'  # noqa: E501
     assert out["systemMessage"] == expected
     ctx = out["hookSpecificOutput"]
     assert ctx["hookEventName"] == "UserPromptSubmit"

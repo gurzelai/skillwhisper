@@ -371,8 +371,7 @@ function markdown(src) {
 let rawText = "";
 function showContent(text) { rawText = text; $("d-md").replaceChildren(markdown(text)); $("d-content").textContent = text; }
 function howTo(s) {
-  const q = (v) => "'" + v.replace(/'/g, "'\\''") + "'";
-  if (s.project) return "cd " + q(s.project) + " && claude " + q("/" + s.name);
+  if (s.project) return "cd '" + s.project.replace(/'/g, "'\\''") + "' && claude";
   return s.source === "global" ? "Global skill: available in every claude session" : "Provided by " + s.source;
 }
 function fill(s) {

@@ -101,7 +101,7 @@ def _save_seen(path: Path, seen: set[str]) -> None:
 def build_output(skill: Skill) -> dict[str, Any]:
     project = "".join(c for c in skill.project or "" if c.isprintable())
     name = skill.name  # validated by SAFE_NAME in best_match
-    cmd = f"claude --add-dir {shlex.quote(project)} {shlex.quote('/' + name)}"
+    cmd = f"claude --add-dir {shlex.quote(project)}"
     line = f'💡 You have the skill "{name}" in {Path(project).name} — use it with: {cmd}'
     context = (
         f'The user has a skill "{name}" in another project (path: {json.dumps(project)}) '
