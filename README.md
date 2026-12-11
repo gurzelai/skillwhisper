@@ -1,44 +1,69 @@
 # Skillwhisper
 
-**Find the Claude skills you forgot you wrote.**
+**Find, tag and resurface the Claude skills scattered across your machine.**
 
 [![CI](https://github.com/gurzelai/skillwhisper/actions/workflows/ci.yml/badge.svg)](https://github.com/gurzelai/skillwhisper/actions)
 [![PyPI](https://img.shields.io/pypi/v/skillwhisper)](https://pypi.org/project/skillwhisper/)
 [![Python](https://img.shields.io/pypi/pyversions/skillwhisper)](https://pypi.org/project/skillwhisper/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
+Skillwhisper indexes every [Claude skill](https://code.claude.com/docs/en/skills) on your machine (global, per-project, claude.ai and plugin skills), lets you tag and browse them from a CLI or a local dashboard, and suggests the relevant one inside Claude Code when your prompt matches it. Skills are never moved: the only thing Skillwhisper writes is a `tags` field in the skill's own frontmatter.
+
 ![Skillwhisper demo: search, tag and undo in the dashboard, then the hint inside a Claude session](https://raw.githubusercontent.com/gurzelai/skillwhisper/main/docs/demo.gif)
 
-You write a [Claude skill](https://code.claude.com/docs/en/skills) because a task took you two hours and forty prompts, and you know you'll need it again. Three months later you need it again, and you do it all by hand. You forgot the skill existed.
+## Why
 
-Claude forgot too. **Project skills only load when Claude starts inside that project**, so from anywhere else they're invisible.
-
-Skillwhisper finds every skill on your machine, lets you tag and browse them in a local dashboard, and whispers the right one to you right when you're about to need it.
+Claude Code loads project skills only when a session starts inside that project. A skill written for one repository is invisible from every other directory, so it is easy to rebuild something you already have. Existing skill managers solve discovery by moving skills into a central store, which breaks the project-local model. Skillwhisper leaves every skill where it is and builds an index on top.
 
 ## Features
 
-- **Finds everything.** Scans your global skills, every project's `.claude/skills`, skills synced from claude.ai and plugin skills. Nothing is moved or copied.
-- **Tags that travel with the skill.** Tags live in the skill's own `SKILL.md`, in the standard [`metadata`](https://agentskills.io/specification) field, so they work without skillwhisper.
-- **Local dashboard.** Search, filter by tag or source, read any skill, add and remove tags. Runs on `127.0.0.1`, no account, no cloud.
-- **Reminds you in Claude.** A `UserPromptSubmit` hook spots when your prompt matches a skill from another project and tells you in one line how to use it.
-- **Ask Claude.** A global `skillwhisper` skill lets any session answer "do I have a skill for this?".
+| | |
+|---|---|
+| **Discovery** | Scans global skills, each project's `.claude/skills`, claude.ai-synced skills and plugin skills. Nothing is copied or moved. |
+| **Portable tags** | Tags are stored in the standard [`metadata`](https://agentskills.io/specification) field of `SKILL.md`, so they remain useful without Skillwhisper. |
+| **Dashboard** | Local web UI to search, filter by tag, source or project, read a skill and edit its tags, with undo. No account, no network. |
+| **In-session hints** | A `UserPromptSubmit` hook matches your prompt against skills from other projects and shows a one-line hint with the command to use it. |
+| **Bundled skill** | A global `skillwhisper` skill lets any Claude session answer "do I already have a skill for this?". |
 
-## Quick start
+## Requirements
+
+- Python 3.10 or later
+- Linux or macOS
+- [Claude Code](https://code.claude.com) (for the hooks and the bundled skill; the CLI and dashboard work on their own)
+
+## Installation
 
 ```bash
 pipx install skillwhisper
-skillwhisper install      # adds the skillwhisper skill and the hooks (backs up settings.json first)
-skillwhisper dashboard    # opens http://127.0.0.1:8091
+skillwhisper install
 ```
+
+`install` adds the bundled skill to `~/.claude/skills/` and registers two hooks in `~/.claude/settings.json` (a backup is written first). It only touches its own entries.
+
+## Usage
 
 ```bash
-skillwhisper list --tag finance
-skillwhisper search "invoice"
-skillwhisper tag analyze-vehicle shopping cars
-skillwhisper promote analyze-vehicle   # make a project skill global (symlink)
+skillwhisper dashboard                         # open http://127.0.0.1:8091
+skillwhisper search invoice                    # search names, tags and descriptions
+skillwhisper list --tag finance                # filter by tag
+skillwhisper tag analyze-vehicle shopping cars # add tags
+skillwhisper promote analyze-vehicle           # make a project skill global (symlink)
 ```
 
-Tags are plain frontmatter:
+| Command | Description |
+|---|---|
+| `scan [--root DIR] [--quiet]` | Rebuild the index. Runs automatically at session start and when the index is missing. |
+| `list [--tag T] [--source S] [--untagged] [--problems]` | List skills, optionally filtered. `--problems` shows malformed `SKILL.md` files. |
+| `search QUERY` | Search names, tags and descriptions (accent-insensitive). |
+| `tags` | List all tags with their counts. |
+| `tag SKILL TAG...` / `untag SKILL TAG...` | Add or remove tags, by skill name or index id. |
+| `promote SKILL` | Make a project skill available globally through a symlink. |
+| `dashboard [--port N] [--no-browser]` | Start the local dashboard (default port 8091). |
+| `install` / `uninstall` | Add or remove the bundled skill and the hooks. |
+
+### Tags
+
+Tags are plain frontmatter, so any tool that reads `SKILL.md` can use them:
 
 ```yaml
 ---
@@ -49,25 +74,28 @@ metadata:
 ---
 ```
 
-## Sources, tags and the 🔒
+Tags are normalized to lowercase ASCII (`^[a-z0-9-]+$`, up to 30 characters, up to 10 per skill).
 
-Skillwhisper sorts skills by where they live:
+### Sources and read-only skills
 
-| Source | Where | Tags |
+| Source | Location | Tags |
 |---|---|---|
-| **Global** | `~/.claude/skills/` | editable |
-| **Project** | `<project>/.claude/skills/` | editable |
-| **claude.ai** | skills synced from claude.ai | 🔒 read-only |
-| **Plugin** | installed by a Claude Code plugin | 🔒 read-only |
+| Global | `~/.claude/skills/` | editable |
+| Project | `<project>/.claude/skills/` | editable |
+| claude.ai | skills synced from claude.ai | read-only |
+| Plugin | skills installed by a Claude Code plugin | read-only |
 
-**What a tag is.** A tag is a word you choose (`finance`, `video`…) to group skills. It is *not* a Skillwhisper database entry and not a Claude feature: it is written into the skill's own `SKILL.md`, in the standard `metadata.tags` field. If you uninstall Skillwhisper, the tags stay with the skill, and anything that reads `SKILL.md` can use them.
+Read-only skills (🔒 in the dashboard) are listed and searchable, but their files are never written, because a plugin update or a claude.ai sync would overwrite the change. A skill is also locked when its `SKILL.md` is malformed; `skillwhisper list --problems` explains why.
 
-**What the 🔒 means.** The skill is listed and searchable, but Skillwhisper won't write to its file. That happens in two cases:
+The **Only made by me** filter hides skills installed from elsewhere (plugins, `npx skills`, bulk copies) and keeps the ones you wrote.
 
-- **It is managed elsewhere** (plugin and claude.ai skills). The next plugin update or sync would overwrite your tag, so editing is pointless. To tag one, copy it into your own skills first.
-- **Its `SKILL.md` is broken** (invalid YAML, missing `name` or `description`). Fix the file and rescan; the lock goes away. `skillwhisper list --problems` shows what is wrong.
+### Configuration
 
-The ★ **Only made by me** filter hides skills you installed from others (plugins, `npx skills`…) and keeps the ones you wrote.
+| Setting | Effect |
+|---|---|
+| `SKILLWHISPER_SUGGEST=0` | Disable in-session hints without uninstalling. |
+| `scan --root DIR` | Scan a custom project root instead of the defaults. |
+| `~/.claude/skillwhisper/` | Index and hint error log. Safe to delete; it is rebuilt on the next scan. |
 
 ## How it works
 
@@ -75,49 +103,61 @@ The ★ **Only made by me** filter hides skills you installed from others (plugi
 disk ──▶ scanner ──▶ index.json ──┬──▶ CLI
                                   ├──▶ dashboard (view + edit tags)
                                   ├──▶ skillwhisper (global skill)
-                                  └──▶ prompt hook (one-line nudge)
+                                  └──▶ prompt hook (one-line hint)
 ```
 
-1. **Scan.** Walks known roots, parses each `SKILL.md` frontmatter and writes an index. It's rebuilt from scratch every time, so it never goes stale. Hundreds of skills scan in under a second.
-2. **Tag.** Edits only the `tags` line of a skill. The rest of the file stays byte-for-byte identical, writes are atomic, and edits are refused if the file changed since the scan.
-3. **Remind.** A `SessionStart` hook refreshes the index. A `UserPromptSubmit` hook scores your prompt against names, descriptions and tags, with plain keyword matching, no LLM call and no network, and suggests at most one skill Claude can't already see.
+1. **Scan.** Projects are discovered from `~/.claude.json` and common roots. Each `SKILL.md` frontmatter is parsed and the index is rebuilt from scratch and written atomically, so it never drifts from disk. Several hundred skills scan in under a second.
+2. **Tag.** An edit rewrites only the `tags` line: the rest of the file is preserved byte for byte, the write is atomic, and it is refused if the file changed since the last scan.
+3. **Hint.** A `SessionStart` hook refreshes the index. A `UserPromptSubmit` hook scores the prompt against names, descriptions and tags using keyword matching, with no model call and no network, and suggests at most one skill the current session cannot already see.
+
+See [docs/architecture.md](docs/architecture.md) for the full design.
 
 ## Design decisions
 
-- **Skills stay where they are.** Other managers move skills into a central store. Project skills belong to their project, so Skillwhisper only reads them, and edits nothing but tags.
-- **Tags in the standard `metadata` field.** No new format and no sidecar database to lose.
-- **No database, no server process.** A JSON index rebuilt in under a second is simpler and can't drift.
-- **The nudge is for you, not just for Claude.** Models often ignore hook-injected context, so the suggestion is shown to the user.
+- **Skills stay where they are.** Project skills belong to their project; Skillwhisper reads them in place and edits nothing but tags.
+- **Standard metadata over a sidecar database.** Tags travel with the skill and survive uninstalling the tool.
+- **A rebuilt index instead of a database.** A JSON file regenerated on every scan is simpler than keeping a store in sync, and cannot go stale.
+- **Hints are shown to the user.** Models often ignore hook-injected context, so the suggestion is displayed in the terminal as well as passed to Claude.
+- **Keyword matching instead of an LLM.** Instant, free, offline and predictable.
 - **One runtime dependency** (PyYAML).
 
-## Safety
+## Security
 
-- Plugin and claude.ai skills are read-only (the 🔒 in the dashboard), since updates overwrite them.
-- The dashboard binds to `127.0.0.1`, checks `Host` and `Origin`, and requires a per-session token for writes. The browser never sends file paths, only index IDs.
-- `install` and `uninstall` back up `~/.claude/settings.json` and only touch their own entries.
+- The dashboard binds to `127.0.0.1`, validates the `Host` and `Origin` headers, and requires a per-session token for every write. The browser never sends file paths, only index IDs.
+- `SKILL.md` files from third parties are treated as untrusted input: terminal output is sanitized, YAML aliases are rejected and oversized frontmatter is refused.
+- `install` and `uninstall` back up `~/.claude/settings.json` before changing it.
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## Uninstall
+
+```bash
+skillwhisper uninstall
+pipx uninstall skillwhisper
+```
+
+Tags remain in your `SKILL.md` files.
 
 ## Roadmap
 
-- [ ] Other agents that use `SKILL.md` (Codex, Gemini CLI, Cursor…)
-- [ ] Spot duplicate and similar skills
-- [ ] Flag skills you haven't used in months
+- [ ] Support other agents that use `SKILL.md` (Codex, Gemini CLI, Cursor)
+- [ ] Detect duplicate and similar skills
+- [ ] Flag skills unused for months
 - [ ] Windows support
 
-Ideas and votes welcome in [issues](https://github.com/gurzelai/skillwhisper/issues).
+Suggestions are welcome in [issues](https://github.com/gurzelai/skillwhisper/issues).
 
-## Development
+## Contributing
 
 ```bash
 git clone https://github.com/gurzelai/skillwhisper && cd skillwhisper
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
-.venv/bin/pytest        # 100+ tests, ~93% line coverage
+.venv/bin/pytest
 .venv/bin/ruff check . && .venv/bin/mypy src
 ```
 
-CI runs tests, ruff and mypy on Linux and macOS, Python 3.10–3.13.
+CI runs the test suite, ruff and mypy (strict) on Linux and macOS with Python 3.10 to 3.13. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
 
 ## License
 
-MIT
-
-Skillwhisper is an independent project and is not affiliated with Anthropic.
+[MIT](LICENSE). Skillwhisper is an independent project and is not affiliated with Anthropic.
