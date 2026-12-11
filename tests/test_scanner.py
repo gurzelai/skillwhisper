@@ -14,6 +14,7 @@ from skillwhisper.scanner import (
     scan,
     write_index,
 )
+from skillwhisper.tags import file_sha256, set_tags
 
 GOOD = "---\nname: {name}\ndescription: Does {name}\n{extra}---\nbody\n"
 
@@ -256,6 +257,18 @@ def test_installed_detection(home: Path) -> None:
     assert got["mine-one"] is False
     assert got["with-origin"] and got["from-lock"]
     assert all(got[f"batch-{i}"] for i in range(3))
+
+
+def test_tagging_many_own_skills_keeps_them_own(home: Path) -> None:
+    g = home / ".claude" / "skills"
+    for i in range(3):
+        f = make_skill(g, f"own-{i}")
+        os.utime(f, (1_000_000 + i * 3600, 1_000_000 + i * 3600))
+    for s in scan(home, []).skills:  # a bulk rename edits them all in the same minute
+        set_tags(Path(s.path), ["renamed"], file_sha256(Path(s.path)))
+    after = scan(home, []).skills
+    assert all(s.tags == ["renamed"] and not s.installed for s in after)
+    assert int((g / "own-1" / "SKILL.md").stat().st_mtime) == 1_000_000 + 3600
 
 
 def test_corrupt_lock_file_is_ignored(home: Path) -> None:

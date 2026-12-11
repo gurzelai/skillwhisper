@@ -158,14 +158,17 @@ def _check_unchanged(old_fm: str, new_fm: str, tags: list[str]) -> None:
 
 def _atomic_write(path: Path, data: bytes) -> None:
     path = path.resolve()  # a symlinked SKILL.md must stay a symlink: write to its target
-    mode = path.stat().st_mode
+    st = path.stat()
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
         tmp_path = Path(tmp.name)
         try:
             tmp.write(data)
             tmp.flush()
             os.fsync(tmp.fileno())
-            os.chmod(tmp_path, mode & 0o7777)
+            os.chmod(tmp_path, st.st_mode & 0o7777)
+            # keep the old mtime: tagging is not authoring, and the bulk-copy heuristic in
+            # the scanner would mark several skills tagged in one minute as installed
+            os.utime(tmp_path, ns=(st.st_atime_ns, st.st_mtime_ns))
             os.replace(tmp_path, path)
         except BaseException:
             tmp_path.unlink(missing_ok=True)
