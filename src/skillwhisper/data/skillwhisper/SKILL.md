@@ -1,9 +1,9 @@
 ---
-name: find-skills
+name: skillwhisper
 description: Use when the user asks whether they already have a skill for something ("do I have a skill for X?"), or before starting a long repetitive task that a skill from another project might cover. Also use for "tag my untagged skills" (propose tags for skills without any and run `skillwhisper tag` only after the user confirms).
 ---
 
-# find-skills
+# skillwhisper
 
 Searches the user's skill index (built by `skillwhisper`) across all projects.
 

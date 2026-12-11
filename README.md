@@ -21,13 +21,13 @@ Skillwhisper finds every skill on your machine, lets you tag and browse them in 
 - **Tags that travel with the skill.** Tags live in the skill's own `SKILL.md`, in the standard [`metadata`](https://agentskills.io/specification) field, so they work without skillwhisper.
 - **Local dashboard.** Search, filter by tag or source, read any skill, add and remove tags. Runs on `127.0.0.1`, no account, no cloud.
 - **Reminds you in Claude.** A `UserPromptSubmit` hook spots when your prompt matches a skill from another project and tells you in one line how to use it.
-- **Ask Claude.** A global `find-skills` skill lets any session answer "do I have a skill for this?".
+- **Ask Claude.** A global `skillwhisper` skill lets any session answer "do I have a skill for this?".
 
 ## Quick start
 
 ```bash
 pipx install skillwhisper
-skillwhisper install      # adds the find-skills skill and the hooks (backs up settings.json first)
+skillwhisper install      # adds the skillwhisper skill and the hooks (backs up settings.json first)
 skillwhisper dashboard    # opens http://127.0.0.1:8091
 ```
 
@@ -74,7 +74,7 @@ The ★ **Only made by me** filter hides skills you installed from others (plugi
 ```
 disk ──▶ scanner ──▶ index.json ──┬──▶ CLI
                                   ├──▶ dashboard (view + edit tags)
-                                  ├──▶ find-skills (global skill)
+                                  ├──▶ skillwhisper (global skill)
                                   └──▶ prompt hook (one-line nudge)
 ```
 

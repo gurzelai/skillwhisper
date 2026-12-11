@@ -1,4 +1,4 @@
-"""Install/uninstall the find-skills skill and the Claude Code hooks."""
+"""Install/uninstall the skillwhisper skill and the Claude Code hooks."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-SKILL_NAME = "find-skills"
+SKILL_NAME = "skillwhisper"
 MARKER = ".skillwhisper"  # proves the folder was installed by us
 PACKAGED_SKILL = Path(__file__).parent / "data" / SKILL_NAME
 # (event, subcommand args, timeout in seconds)

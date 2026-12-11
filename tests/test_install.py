@@ -32,7 +32,7 @@ def test_install_on_empty_home(home: Path) -> None:
     s = settings(home)
     assert s["hooks"]["SessionStart"][0]["hooks"][0]["command"] == f"{EXE} scan --quiet"
     assert s["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"] == f"{EXE} suggest"
-    assert (home / ".claude/skills/find-skills/SKILL.md").is_file()
+    assert (home / ".claude/skills/skillwhisper/SKILL.md").is_file()
     assert backups(home) == []  # nothing to back up
 
 
@@ -70,11 +70,11 @@ def test_invalid_json_refused_and_untouched(home: Path, capsys: pytest.CaptureFi
     assert main(["install"]) == 1
     assert "not valid JSON" in capsys.readouterr().err
     assert path.read_text() == "{not json"
-    assert not (home / ".claude/skills/find-skills").exists()
+    assert not (home / ".claude/skills/skillwhisper").exists()
 
 
 def test_refuses_foreign_skill_with_same_name(home: Path) -> None:
-    d = home / ".claude/skills/find-skills"
+    d = home / ".claude/skills/skillwhisper"
     d.mkdir(parents=True)
     (d / "SKILL.md").write_text("mine")
     assert main(["install"]) == 1
@@ -93,7 +93,7 @@ def test_uninstall_round_trip(home: Path, start: dict | None) -> None:  # type: 
     main(["install"])
     assert main(["uninstall"]) == 0
     assert settings(home) == (start or {})
-    assert not (home / ".claude/skills/find-skills").exists()
+    assert not (home / ".claude/skills/skillwhisper").exists()
 
 
 def test_uninstall_keeps_user_hook_in_same_group(home: Path) -> None:
@@ -112,9 +112,9 @@ def test_shipped_skill_has_valid_frontmatter() -> None:
 
     from skillwhisper.scanner import _parse_frontmatter
 
-    text = resources.files("skillwhisper").joinpath("data/find-skills/SKILL.md").read_text("utf-8")
+    text = resources.files("skillwhisper").joinpath("data/skillwhisper/SKILL.md").read_text("utf-8")
     meta, error = _parse_frontmatter(text)
-    assert error is None and meta is not None and meta["name"] == "find-skills"
+    assert error is None and meta is not None and meta["name"] == "skillwhisper"
 
 
 def test_symlinked_settings_stays_a_symlink(tmp_path: Path) -> None:

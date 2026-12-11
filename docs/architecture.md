@@ -5,7 +5,7 @@ Skillwhisper reads `SKILL.md` files, builds a JSON index and serves it through a
 ```
 disk ──▶ scanner ──▶ index.json ──┬──▶ CLI
                                   ├──▶ dashboard (view + edit tags)
-                                  ├──▶ find-skills (global skill)
+                                  ├──▶ skillwhisper (global skill)
                                   └──▶ prompt hook (one-line nudge)
 ```
 

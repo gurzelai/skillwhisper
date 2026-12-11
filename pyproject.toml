@@ -39,7 +39,7 @@ skillwhisper = "skillwhisper.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-skillwhisper = ["static/*.html", "data/find-skills/*.md"]
+skillwhisper = ["static/*.html", "data/skillwhisper/*.md"]
 
 [tool.ruff]
 line-length = 100
