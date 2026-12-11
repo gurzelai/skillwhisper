@@ -130,9 +130,10 @@ code{background:var(--chip);padding:2px 6px;border-radius:6px;word-break:break-a
 const TOKEN = document.body.dataset.token;
 const $ = (id) => document.getElementById(id);
 const st = {skills: [], src: "own", project: "", tag: "", untagged: false, problems: false, open: null, manage: false, mine: false, sort: "source", renaming: ""};
-const MINE = "mine";
+const MINE = "mine", NOTMINE = "notmine"; // manual corrections of the automatic guess
+const isSys = (t) => t === MINE || t === NOTMINE;
 const auto = (s) => OWN.includes(s.source) && !s.installed;
-const isMine = (s) => auto(s) || s.tags.includes(MINE);
+const isMine = (s) => !s.tags.includes(NOTMINE) && (auto(s) || s.tags.includes(MINE));
 
 function el(tag, text, cls) {
   const e = document.createElement(tag);
@@ -221,7 +222,7 @@ function render() {
   st.skills.forEach((s) => {
     srcs[s.source] = (srcs[s.source] || 0) + 1;
     if (s.project) projs[projName(s)] = (projs[projName(s)] || 0) + 1;
-    if (inSrc(s)) s.tags.filter((t) => t !== MINE).forEach((t) => (counts[t] = (counts[t] || 0) + 1));
+    if (inSrc(s)) s.tags.filter((t) => !isSys(t)).forEach((t) => (counts[t] = (counts[t] || 0) + 1));
   });
   if (st.tag && !counts[st.tag]) counts[st.tag] = 0; // keep the active tag visible so it can be switched off
   const own = OWN.reduce((n, k) => n + (srcs[k] || 0), 0);
@@ -264,7 +265,7 @@ function render() {
     const badge = el("div", (isMine(s) ? "\u2605 Mine \u00B7 " : "") + LABEL[s.source] + (projName(s) ? " \u00B7 " + projName(s) : ""), "badge");
     if (isMine(s)) badge.title = "Counted as made by you: global or project skill without signs of being installed from others";
     c.append(badge, el("p", s.description));
-    if (s.tags.some((t) => t !== MINE)) { const r = el("div", undefined, "cardtags"); s.tags.filter((t) => t !== MINE).forEach((t) => r.append(tagChip(t))); c.append(r); }
+    if (s.tags.some((t) => !isSys(t))) { const r = el("div", undefined, "cardtags"); s.tags.filter((t) => !isSys(t)).forEach((t) => r.append(tagChip(t))); c.append(r); }
     if (s.problems.length) { const pr = el("div", s.problems.length + " problem(s)", "meta bad"); pr.title = s.problems.join("\n"); c.append(pr); }
     c.onclick = () => openPanel(s);
     return c;
@@ -370,7 +371,8 @@ function markdown(src) {
 let rawText = "";
 function showContent(text) { rawText = text; $("d-md").replaceChildren(markdown(text)); $("d-content").textContent = text; }
 function howTo(s) {
-  if (s.project) return "cd '" + s.project.replace(/'/g, "'\\''") + "' && claude";
+  const q = (v) => "'" + v.replace(/'/g, "'\\''") + "'";
+  if (s.project) return "cd " + q(s.project) + " && claude " + q("/" + s.name);
   return s.source === "global" ? "Global skill: available in every claude session" : "Provided by " + s.source;
 }
 function fill(s) {
@@ -382,7 +384,7 @@ function fill(s) {
   $("d-how").textContent = howTo(s);
   $("copy").hidden = !s.project;
   const row = $("d-tags"); row.replaceChildren();
-  s.tags.filter((t) => t !== MINE).forEach((t) => {
+  s.tags.filter((t) => !isSys(t)).forEach((t) => {
     const b = tagChip(lock(s) ? t : t + " ×", "button");
     b.disabled = lock(s);
     b.title = lock(s) ? lockWhy(s) : "Remove this tag from the skill";
@@ -390,9 +392,10 @@ function fill(s) {
     b.onclick = () => saveTags(s, s.tags.filter((x) => x !== t));
     row.append(b);
   });
-  const mine = s.tags.includes(MINE);
-  $("mine").hidden = lock(s) || auto(s); $("mine").textContent = mine ? "\u2605 Made by me (click to undo)" : "\u2606 Mark as made by me";
-  $("mine").onclick = () => saveTags(s, mine ? s.tags.filter((x) => x !== MINE) : [...s.tags, MINE]);
+  const mine = isMine(s), strip = (x) => !isSys(x);
+  $("mine").hidden = lock(s);
+  $("mine").textContent = mine ? "\u2605 Made by me (click to say it is not)" : "\u2606 Mark as made by me";
+  $("mine").onclick = () => saveTags(s, [...s.tags.filter(strip), ...(mine ? (auto(s) ? [NOTMINE] : []) : (auto(s) ? [] : [MINE]))]);
   $("tagform").hidden = lock(s);
   if (lock(s)) $("msg").textContent = "Read-only: " + (s.problems.length ? "fix the problems in the file first." : s.source + " skills are managed elsewhere.");
 }
