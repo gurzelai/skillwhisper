@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: An idea to improve skillwhisper
+about: An idea to improve Skillwhisper
 labels: enhancement
 ---
 

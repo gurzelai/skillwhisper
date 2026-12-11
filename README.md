@@ -7,13 +7,13 @@
 [![Python](https://img.shields.io/pypi/pyversions/skillwhisper)](https://pypi.org/project/skillwhisper/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-![skillwhisper demo: search, tag and undo in the dashboard, then the hint inside a Claude session](docs/demo.gif)
+![Skillwhisper demo: search, tag and undo in the dashboard, then the hint inside a Claude session](docs/demo.gif)
 
 You write a [Claude skill](https://code.claude.com/docs/en/skills) because a task took you two hours and forty prompts, and you know you'll need it again. Three months later you need it again, and you do it all by hand. You forgot the skill existed.
 
 Claude forgot too. **Project skills only load when Claude starts inside that project**, so from anywhere else they're invisible.
 
-skillwhisper finds every skill on your machine, lets you tag and browse them in a local dashboard, and whispers the right one to you right when you're about to need it.
+Skillwhisper finds every skill on your machine, lets you tag and browse them in a local dashboard, and whispers the right one to you right when you're about to need it.
 
 ## Features
 
@@ -51,7 +51,7 @@ metadata:
 
 ## Sources, tags and the 🔒
 
-skillwhisper sorts skills by where they live:
+Skillwhisper sorts skills by where they live:
 
 | Source | Where | Tags |
 |---|---|---|
@@ -60,9 +60,9 @@ skillwhisper sorts skills by where they live:
 | **claude.ai** | skills synced from claude.ai | 🔒 read-only |
 | **Plugin** | installed by a Claude Code plugin | 🔒 read-only |
 
-**What a tag is.** A tag is a word you choose (`finance`, `video`…) to group skills. It is *not* a skillwhisper database entry and not a Claude feature: it is written into the skill's own `SKILL.md`, in the standard `metadata.tags` field. If you uninstall skillwhisper, the tags stay with the skill, and anything that reads `SKILL.md` can use them.
+**What a tag is.** A tag is a word you choose (`finance`, `video`…) to group skills. It is *not* a Skillwhisper database entry and not a Claude feature: it is written into the skill's own `SKILL.md`, in the standard `metadata.tags` field. If you uninstall Skillwhisper, the tags stay with the skill, and anything that reads `SKILL.md` can use them.
 
-**What the 🔒 means.** The skill is listed and searchable, but skillwhisper won't write to its file. That happens in two cases:
+**What the 🔒 means.** The skill is listed and searchable, but Skillwhisper won't write to its file. That happens in two cases:
 
 - **It is managed elsewhere** (plugin and claude.ai skills). The next plugin update or sync would overwrite your tag, so editing is pointless. To tag one, copy it into your own skills first.
 - **Its `SKILL.md` is broken** (invalid YAML, missing `name` or `description`). Fix the file and rescan; the lock goes away. `skillwhisper list --problems` shows what is wrong.
@@ -84,7 +84,7 @@ disk ──▶ scanner ──▶ index.json ──┬──▶ CLI
 
 ## Design decisions
 
-- **Skills stay where they are.** Other managers move skills into a central store. Project skills belong to their project, so skillwhisper only reads them, and edits nothing but tags.
+- **Skills stay where they are.** Other managers move skills into a central store. Project skills belong to their project, so Skillwhisper only reads them, and edits nothing but tags.
 - **Tags in the standard `metadata` field.** No new format and no sidecar database to lose.
 - **No database, no server process.** A JSON index rebuilt in under a second is simpler and can't drift.
 - **The nudge is for you, not just for Claude.** Models often ignore hook-injected context, so the suggestion is shown to the user.
@@ -120,4 +120,4 @@ CI runs tests, ruff and mypy on Linux and macOS, Python 3.10–3.13.
 
 MIT
 
-skillwhisper is an independent project and is not affiliated with Anthropic.
+Skillwhisper is an independent project and is not affiliated with Anthropic.

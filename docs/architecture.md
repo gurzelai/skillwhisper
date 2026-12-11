@@ -1,6 +1,6 @@
 # Architecture
 
-skillwhisper reads `SKILL.md` files, builds a JSON index and serves it through a CLI, a local dashboard, a global skill and a prompt hook. It never moves a skill; the only thing it writes is the `metadata.tags` line of a skill's frontmatter.
+Skillwhisper reads `SKILL.md` files, builds a JSON index and serves it through a CLI, a local dashboard, a global skill and a prompt hook. It never moves a skill; the only thing it writes is the `metadata.tags` line of a skill's frontmatter.
 
 ```
 disk ──▶ scanner ──▶ index.json ──┬──▶ CLI

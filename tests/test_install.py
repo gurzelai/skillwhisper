@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -37,7 +38,7 @@ def test_install_on_empty_home(home: Path) -> None:
 
 def test_install_preserves_other_settings_and_backs_up(home: Path) -> None:
     other = {"type": "command", "command": "echo hi"}
-    original = {
+    original: dict[str, Any] = {
         "model": "opus",
         "hooks": {"SessionStart": [{"matcher": "startup", "hooks": [other]}], "Stop": []},
     }

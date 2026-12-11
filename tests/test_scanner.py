@@ -2,6 +2,7 @@ import json
 import os
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -39,8 +40,8 @@ def projects(home: Path) -> Path:
     return p
 
 
-def by_name(result: ScanResult) -> dict[str, list]:
-    out: dict[str, list] = {}
+def by_name(result: ScanResult) -> dict[str, list[Any]]:
+    out: dict[str, list[Any]] = {}
     for s in result.skills:
         out.setdefault(s.name, []).append(s)
     return out
@@ -166,7 +167,7 @@ def test_same_name_two_projects(home: Path, projects: Path) -> None:
     make_skill(projects / "p1/.claude/skills", "dup")
     make_skill(projects / "p2/.claude/skills", "dup")
     skills = scan(home, [projects]).skills
-    assert sorted(s.project for s in skills) == [str(projects / "p1"), str(projects / "p2")]
+    assert sorted(str(s.project) for s in skills) == [str(projects / "p1"), str(projects / "p2")]
 
 
 def test_missing_root_warning_only_when_explicit(home: Path) -> None:
@@ -293,7 +294,7 @@ def test_worktrees_known_to_claude_are_not_projects(home: Path, tmp_path: Path) 
     git_wt = tmp_path / "other-wt"
     make_skill(git_wt / ".claude/skills", "real")
     (git_wt / ".git").write_text("gitdir: /somewhere")
-    known = {str(app): {}, str(claude_wt): {}, str(git_wt): {}}
+    known: dict[str, dict[str, Any]] = {str(app): {}, str(claude_wt): {}, str(git_wt): {}}
     (home / ".claude.json").write_text(json.dumps({"projects": known}))
     found = scan(home, []).skills
     assert [s.project for s in found] == [str(app.resolve())]

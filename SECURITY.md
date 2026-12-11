@@ -1,6 +1,6 @@
 # Security policy
 
-skillwhisper runs only on your machine: the dashboard binds to `127.0.0.1`, checks the `Host` and `Origin` headers and needs a per-session token for every write. It only ever edits the `tags` line of a `SKILL.md`.
+Skillwhisper runs only on your machine: the dashboard binds to `127.0.0.1`, checks the `Host` and `Origin` headers and needs a per-session token for every write. It only ever edits the `tags` line of a `SKILL.md`.
 
 ## Reporting a vulnerability
 

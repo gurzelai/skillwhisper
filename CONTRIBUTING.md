@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. skillwhisper is deliberately small: a bug fix or a clear improvement is welcome; a big new feature is better discussed in an issue first.
+Thanks for helping. Skillwhisper is deliberately small: a bug fix or a clear improvement is welcome; a big new feature is better discussed in an issue first.
 
 ## Setup
 
