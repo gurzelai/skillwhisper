@@ -175,3 +175,10 @@ def test_malicious_skill_name_not_suggested(home, capsys, monkeypatch):  # type:
     (home / "projects/billing/.claude/skills/invoice-generator/SKILL.md").unlink()
     out = hook(monkeypatch, capsys, home)
     assert out == {}
+
+
+def test_project_path_with_shell_characters_not_suggested(home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
+    make(home / "projects/a;touch x/.claude/skills", "invoice-generator", "invoice generator")
+    indexed(home, capsys)
+    (home / "projects/billing/.claude/skills/invoice-generator/SKILL.md").unlink()
+    assert hook(monkeypatch, capsys, home, "make me an invoice generator") == {}

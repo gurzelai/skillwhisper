@@ -18,6 +18,9 @@ NAME_WEIGHT, DESC_WEIGHT = 3, 1
 MIN_WORD = 3
 STEM = 5  # shortcut: compare the first 5 letters so invoice/invoices match; upgrade if noisy
 SAFE_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")  # SKILL.md may come from untrusted repos
+SAFE_PATH = re.compile(
+    r"[\w./@+:~ -]{1,300}"
+)  # project paths end up in a shell command and in LLM context
 STATE_MAX_AGE = 7 * 24 * 3600
 STOPWORDS = set(
     """
@@ -63,6 +66,7 @@ def best_match(skills: list[Skill], prompt: str, cwd: Path, seen: set[str]) -> S
             s.id in seen
             or s.problems
             or not SAFE_NAME.fullmatch(str(s.name))
+            or (s.project and not SAFE_PATH.fullmatch(s.project))
             or not invisible(s, cwd)
             or not Path(s.path).is_file()
         ):
