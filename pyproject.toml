@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skillwhisper"
+version = "1.0.0"
+description = "Find the Claude skills you forgot you wrote."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+keywords = ["claude", "claude-code", "skills", "agent-skills", "cli", "dashboard"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development",
+]
+dependencies = ["PyYAML>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov", "ruff>=0.6", "mypy>=1.10", "types-PyYAML"]
+
+[project.urls]
+Homepage = "https://github.com/gurzelai/skillwhisper"
+Issues = "https://github.com/gurzelai/skillwhisper/issues"
+Changelog = "https://github.com/gurzelai/skillwhisper/blob/main/CHANGELOG.md"
+
+[project.scripts]
+skillwhisper = "skillwhisper.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+skillwhisper = ["static/*.html", "data/find-skills/*.md"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+strict = true
+files = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

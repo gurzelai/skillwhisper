@@ -1,0 +1,159 @@
+"""Install/uninstall the find-skills skill and the Claude Code hooks."""
+
+from __future__ import annotations
+
+import json
+import os
+import shlex
+import shutil
+import sys
+import tempfile
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+SKILL_NAME = "find-skills"
+MARKER = ".skillwhisper"  # proves the folder was installed by us
+PACKAGED_SKILL = Path(__file__).parent / "data" / SKILL_NAME
+# (event, subcommand args, timeout in seconds)
+HOOKS: list[tuple[str, list[str], int]] = [
+    ("SessionStart", ["scan", "--quiet"], 30),
+    ("UserPromptSubmit", ["suggest"], 5),
+]
+
+
+def executable() -> str:
+    """Absolute path of the skillwhisper command, for use inside hooks."""
+    return shutil.which("skillwhisper") or str(Path(sys.argv[0]).resolve())
+
+
+def _is_ours(handler: Any, args: list[str]) -> bool:
+    cmd = handler.get("command") if isinstance(handler, dict) else None
+    if not isinstance(cmd, str):
+        return False
+    try:
+        parts = shlex.split(cmd)
+    except ValueError:
+        return False
+    return (
+        len(parts) == len(args) + 1 and Path(parts[0]).name == "skillwhisper" and parts[1:] == args
+    )
+
+
+def _load_settings(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise ValueError(f"{path} is not valid JSON, fix it first ({exc})") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"{path} must contain a JSON object")
+    return data
+
+
+def _event_groups(settings: dict[str, Any], event: str, create: bool) -> list[Any] | None:
+    hooks = settings.get("hooks")
+    if hooks is None and create:
+        hooks = settings["hooks"] = {}
+    if hooks is None:
+        return None
+    if not isinstance(hooks, dict):
+        raise ValueError("settings.json: 'hooks' must be an object")
+    groups = hooks.get(event)
+    if groups is None and create:
+        groups = hooks[event] = []
+    if groups is not None and not isinstance(groups, list):
+        raise ValueError(f"settings.json: hooks.{event} must be a list")
+    return groups
+
+
+def _save(path: Path, settings: dict[str, Any]) -> Path | None:
+    """Back up the current file (if any) and write the new one atomically."""
+    backup = None
+    path = path.resolve()  # dotfile setups symlink settings.json: keep the link, edit the target
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        backup = path.with_name(f"{path.name}.skillwhisper-backup-{stamp}")
+        shutil.copy2(path, backup)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".settings-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(settings, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+        if path.exists():
+            os.chmod(tmp, path.stat().st_mode & 0o7777)  # keep the original permissions
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    return backup
+
+
+def install(home: Path) -> list[str]:
+    """Return human-readable lines describing what changed."""
+    claude = home / ".claude"
+    settings_path = claude / "settings.json"
+    target = claude / "skills" / SKILL_NAME
+    if (target.exists() or target.is_symlink()) and not (target / MARKER).is_file():
+        raise ValueError(f"{target} already exists and was not installed by skillwhisper")
+    settings = _load_settings(settings_path)  # validate before touching anything
+    exe = shlex.quote(executable())
+    lines: list[str] = []
+    for event, args, timeout in HOOKS:
+        groups = _event_groups(settings, event, create=True)
+        assert groups is not None
+        if any(
+            _is_ours(h, args) for g in groups if isinstance(g, dict) for h in g.get("hooks", [])
+        ):
+            continue
+        handler = {"type": "command", "command": f"{exe} {' '.join(args)}", "timeout": timeout}
+        groups.append({"hooks": [handler]})
+        lines.append(f"added {event} hook: {handler['command']}")
+    if lines:
+        backup = _save(settings_path, settings)
+        lines.append(f"backup: {backup}" if backup else f"created {settings_path}")
+    if (
+        not (target / MARKER).is_file()
+        or (target / "SKILL.md").read_bytes() != (PACKAGED_SKILL / "SKILL.md").read_bytes()
+    ):
+        shutil.rmtree(target, ignore_errors=True)
+        shutil.copytree(PACKAGED_SKILL, target)
+        (target / MARKER).write_text("installed by skillwhisper\n", encoding="utf-8")
+        lines.append(f"installed skill: {target}")
+    return lines or ["already installed, nothing to change"]
+
+
+def uninstall(home: Path) -> list[str]:
+    claude = home / ".claude"
+    settings_path = claude / "settings.json"
+    settings = _load_settings(settings_path)
+    lines: list[str] = []
+    for event, args, _ in HOOKS:
+        groups = _event_groups(settings, event, create=False)
+        if groups is None:
+            continue
+        for group in list(groups):
+            if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
+                continue
+            kept = [h for h in group["hooks"] if not _is_ours(h, args)]
+            if len(kept) == len(group["hooks"]):
+                continue
+            lines.append(f"removed {event} hook: skillwhisper {' '.join(args)}")
+            if kept:
+                group["hooks"] = kept
+            else:
+                groups.remove(group)
+        if not groups:
+            del settings["hooks"][event]
+    if "hooks" in settings and settings["hooks"] == {}:
+        del settings["hooks"]
+    if lines:
+        backup = _save(settings_path, settings)
+        lines.append(f"backup: {backup}")
+    target = claude / "skills" / SKILL_NAME
+    if (target / MARKER).is_file():
+        shutil.rmtree(target)
+        lines.append(f"removed skill: {target}")
+    return lines or ["nothing to remove"]
