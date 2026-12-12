@@ -190,3 +190,28 @@ def test_shared_first_letters_are_not_enough(home, capsys, monkeypatch):  # type
     assert hook(monkeypatch, capsys, home, "install the hooks and update the stats page") == {}
     out = hook(monkeypatch, capsys, home, "show the stats of my instagram", session="s2")
     assert '"instagram-stats"' in out["systemMessage"]
+
+
+def test_long_prompt_matching_only_the_description_does_not_suggest(  # type: ignore[no-untyped-def]
+    home, capsys, monkeypatch
+):
+    """Many incidental description words must not add up to a suggestion."""
+    make(
+        home / "projects/grants/.claude/skills",
+        "find-grants",
+        "Search verify report decisions deadlines sessions invoices subsidies",
+    )
+    indexed(home, capsys)
+    prompt = "please verify the report, decisions, deadlines and sessions about subsidies"
+    assert hook(monkeypatch, capsys, home, prompt=prompt) == {}
+
+
+def test_generic_description_words_never_count(home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
+    make(
+        home / "projects/api/.claude/skills",
+        "endpoint-scaffold",
+        "Scaffold a new endpoint with error handling, tests and a query layer",
+    )
+    indexed(home, capsys)
+    prompt = "review this endpoint: the new error handling swallows the query test failure"
+    assert hook(monkeypatch, capsys, home, prompt=prompt) == {}

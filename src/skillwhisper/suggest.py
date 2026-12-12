@@ -16,6 +16,7 @@ from skillwhisper.scanner import Skill, index_path, read_index
 
 THRESHOLD = 4  # e.g. one name word plus one description word (a lone name word is not enough)
 NAME_WEIGHT, DESC_WEIGHT = 3, 1
+MAX_DESC_HITS = 2  # a long prompt must not reach the threshold on description words alone
 MIN_WORD = 3
 STEM = 5  # words are compared only when their first 5 letters match...
 PREFIX_SHARE = 0.6  # ...and their shared start covers 60% of the longer word
@@ -24,6 +25,14 @@ SAFE_PATH = re.compile(
     r"[\w./@+:~ -]{1,300}"
 )  # project paths end up in a shell command and in LLM context
 STATE_MAX_AGE = 7 * 24 * 3600
+# Words that show up in almost every long skill description (and in pasted logs and code
+# reviews): they never count as a description match.
+GENERIC_DESC_WORDS = frozenset(
+    """
+    error errors test tests new create data order query services service handling handle
+    code file files add run set get use used based work project user users build check
+    """.split()  # noqa: SIM905
+)
 STOPWORDS = set(
     """
     the and for with that this from have has are was you your can could would should about
@@ -63,11 +72,16 @@ def _hit(word: str, groups: dict[str, set[str]]) -> bool:
 
 
 def score(prompt: set[str], skill: Skill) -> int:
+    """0 unless a prompt word matches the name or tags; description words only add up to a cap."""
     strong = _by_stem(f"{skill.name} {' '.join(skill.tags)}")
     weak = _by_stem(skill.description)
-    return sum(
-        NAME_WEIGHT if _hit(w, strong) else DESC_WEIGHT if _hit(w, weak) else 0 for w in prompt
+    name_hits = sum(1 for w in prompt if _hit(w, strong))
+    if name_hits == 0:
+        return 0
+    desc_hits = sum(
+        1 for w in prompt if w not in GENERIC_DESC_WORDS and not _hit(w, strong) and _hit(w, weak)
     )
+    return NAME_WEIGHT * name_hits + DESC_WEIGHT * min(desc_hits, MAX_DESC_HITS)
 
 
 def invisible(skill: Skill, cwd: Path) -> bool:
