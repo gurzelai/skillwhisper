@@ -114,6 +114,10 @@ def cmd_list(args: argparse.Namespace, home: Path) -> int:
         and (not args.untagged or not s.tags)
         and (not args.problems or s.problems)
     ]
+    if args.problems:
+        for s in skills:
+            print(clean(f"{s.name} ({s.path}): {'; '.join(s.problems)}"))
+        return 0
     table([row(s) for s in skills])
     return 0
 
@@ -230,6 +234,12 @@ def cmd_promote(args: argparse.Namespace, home: Path) -> int:
     return 0
 
 
+def port_number(text: str) -> int:
+    if not text.isdigit() or not 1 <= int(text) <= 65535:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a valid port (1-65535)")
+    return int(text)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="skillwhisper", description="Index and tag Claude skills.")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -243,13 +253,13 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("promote", help="make a project skill global (symlink)").add_argument("skill")
     ls = sub.add_parser("list", help="list skills")
     ls.add_argument("--tag")
-    ls.add_argument("--source")
+    ls.add_argument("--source", choices=["global", "project", "claudeai", "plugin"])
     ls.add_argument("--untagged", action="store_true")
     ls.add_argument("--problems", action="store_true")
     sub.add_parser("search", help="search name, tags and description").add_argument("text")
     sub.add_parser("tags", help="list tags with counts")
     dash = sub.add_parser("dashboard", help="open the local web dashboard")
-    dash.add_argument("--port", type=int, default=8091)
+    dash.add_argument("--port", type=port_number, default=8091)
     dash.add_argument("--no-browser", action="store_true")
     for name in ("tag", "untag"):
         sp = sub.add_parser(name, help=f"{name} a skill (name or id)")

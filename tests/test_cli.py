@@ -196,3 +196,26 @@ def test_version_flag(capsys: pytest.CaptureFixture[str]) -> None:
         main(["--version"])
     assert exit_info.value.code == 0
     assert capsys.readouterr().out.strip() == f"skillwhisper {__version__}"
+
+
+def test_list_problems_explains_why(home: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    make(home / ".claude" / "skills", "broken", "x").write_text("no frontmatter")
+    main(["scan", "--quiet"])
+    capsys.readouterr()
+    code, out, _ = run(capsys, "list", "--problems")
+    assert code == 0 and "broken" in out and "no frontmatter" in out
+
+
+def test_list_rejects_an_unknown_source(home: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["list", "--source", "bogus"])
+    assert exc.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("port", ["99999", "0", "-1", "abc"])
+def test_dashboard_rejects_an_invalid_port(port: str, capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["dashboard", "--no-browser", "--port", port])
+    assert exc.value.code == 2
+    assert "not a valid port" in capsys.readouterr().err
