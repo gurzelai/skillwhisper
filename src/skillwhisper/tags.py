@@ -16,7 +16,7 @@ from typing import Any
 
 import yaml
 
-TAG_RE = re.compile(r"^[a-z0-9-]+$")
+TAG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 MAX_TAG_LEN = 30
 MAX_TAGS = 10
 MAX_PARSED_TAGS = 50  # untrusted files: never build huge lists
@@ -27,6 +27,10 @@ def normalize_tag(raw: str) -> str:
     """Lowercase, strip accents, spaces/underscores to dashes: 'Café Ñ' -> 'cafe-n'."""
     text = unicodedata.normalize("NFKD", raw).encode("ascii", "ignore").decode("ascii")
     return re.sub(r"[\s_]+", "-", text.strip().lower())
+
+
+def is_valid_tag(tag: str) -> bool:
+    return bool(TAG_RE.match(tag)) and len(tag) <= MAX_TAG_LEN
 
 
 def parse_tags(value: object) -> list[str]:
@@ -40,13 +44,14 @@ def parse_tags(value: object) -> list[str]:
         items = [v for v in value if isinstance(v, str | int) and not isinstance(v, bool)]
     else:
         return []
-    items = items[:MAX_PARSED_TAGS]
     tags: list[str] = []
-    for item in items:
+    for item in items[:MAX_PARSED_TAGS]:
         tag = normalize_tag(str(item))
-        if tag and tag not in tags:
+        # tags that break the format are ignored (and dropped on the next edit), so they
+        # can never block editing the valid ones
+        if is_valid_tag(tag) and tag not in tags:
             tags.append(tag)
-    return tags
+    return tags[:MAX_TAGS]
 
 
 def ensure_safe_yaml(text: str) -> None:
@@ -159,6 +164,8 @@ def _check_unchanged(old_fm: str, new_fm: str, tags: list[str]) -> None:
 def _atomic_write(path: Path, data: bytes) -> None:
     path = path.resolve()  # a symlinked SKILL.md must stay a symlink: write to its target
     st = path.stat()
+    if not os.access(path.parent, os.W_OK):
+        raise TagEditError(f"cannot write in {path.parent}: permission denied")
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
         tmp_path = Path(tmp.name)
         try:
@@ -185,6 +192,8 @@ def set_tags(skill_md: Path, tags: list[str], expected_sha256: str) -> None:
         text = raw.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise _unsupported("file is not UTF-8") from exc
+    bom = "\ufeff" if text.startswith("\ufeff") else ""
+    text = text.removeprefix("\ufeff")
     if "\r" in text:
         raise _unsupported("CRLF line endings")
     lines = text.split("\n")
@@ -201,4 +210,4 @@ def set_tags(skill_md: Path, tags: list[str], expected_sha256: str) -> None:
         return
     _check_unchanged("\n".join(fm), "\n".join(new_fm), tags)
     new_text = "\n".join([lines[0], *new_fm, *lines[close:]])
-    _atomic_write(skill_md, new_text.encode("utf-8"))
+    _atomic_write(skill_md, (bom + new_text).encode("utf-8"))

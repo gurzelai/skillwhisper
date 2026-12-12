@@ -4,6 +4,7 @@ import pytest
 
 from skillwhisper.tags import (
     FileChangedError,
+    TagEditError,
     UnsupportedFormatError,
     file_sha256,
     normalize_tag,
@@ -147,7 +148,7 @@ BOMB = (
 
 def test_parse_tags_ignores_odd_items_and_caps() -> None:
     assert parse_tags(["a", {"x": 1}, ["y"], None, True, 7]) == ["a", "7"]
-    assert len(parse_tags([f"t{i}" for i in range(500)])) == 50
+    assert len(parse_tags([f"t{i}" for i in range(500)])) == 10
 
 
 def test_aliases_rejected_by_set_tags(tmp_path: Path) -> None:
@@ -162,3 +163,41 @@ def test_huge_frontmatter_rejected_by_set_tags(tmp_path: Path) -> None:
     f.write_text("---\nname: s\ndescription: " + "x" * 70_000 + "\n---\nb\n")
     with pytest.raises(UnsupportedFormatError, match="larger"):
         set_tags(f, ["new"], file_sha256(f))
+
+
+def test_tag_cannot_start_with_a_dash() -> None:
+    with pytest.raises(ValueError):
+        validate_tags(["-dash"])
+    with pytest.raises(ValueError):
+        validate_tags(["---"])
+
+
+def test_invalid_or_excess_tags_on_disk_do_not_block_editing(tmp_path: Path) -> None:
+    path = make(tmp_path, "name: s\ndescription: d\nmetadata:\n  tags: Finance, bad_tag!, x\n")
+    assert parse_tags("Finance, bad_tag!, x") == ["finance", "x"]
+    assert 'tags: "x"' in edit(path, ["x"])
+    many = ", ".join(f"t{i}" for i in range(14))
+    assert len(parse_tags(many)) == 10
+
+
+def test_bom_file_can_be_edited_and_keeps_its_bom(tmp_path: Path) -> None:
+    path = tmp_path / "SKILL.md"
+    path.write_bytes(b"\xef\xbb\xbf---\nname: s\ndescription: d\n---\nbody\n")
+    edit(path, ["ops"])
+    raw = path.read_bytes()
+    assert raw.startswith(b"\xef\xbb\xbf---\n")
+    assert b'tags: "ops"' in raw
+
+
+def test_unwritable_folder_gives_a_clear_error(tmp_path: Path) -> None:
+    import os
+
+    path = make(tmp_path, "name: s\ndescription: d\n")
+    tmp_path.chmod(0o555)
+    try:
+        if os.access(tmp_path, os.W_OK):
+            pytest.skip("running as a user that ignores permissions")
+        with pytest.raises(TagEditError, match="permission denied"):
+            edit(path, ["ops"])
+    finally:
+        tmp_path.chmod(0o755)
