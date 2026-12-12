@@ -28,6 +28,7 @@ LOCALHOST = "127.0.0.1"
 DEFAULT_PORT = 8091
 MAX_BODY = 64 * 1024
 MAX_DRAIN = 1024 * 1024
+SOCKET_TIMEOUT = 10  # seconds
 TOKEN_HEADER = "X-Skillwhisper-Token"
 TOKEN_PLACEHOLDER = "__SKILLWHISPER_TOKEN__"
 ROUTE_RE = re.compile(r"^/api/skills/([0-9a-f]{12})/(content|tags)$")
@@ -39,6 +40,9 @@ PAGE_CSP = (
 
 class DashboardServer(ThreadingHTTPServer):
     daemon_threads = True
+
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        pass  # a client that hangs up mid-answer is not worth a traceback on the terminal
 
     def __init__(self, home: Path, port: int) -> None:
         super().__init__((LOCALHOST, port), Handler)
@@ -65,6 +69,7 @@ def public(skill: Skill) -> dict[str, Any]:
 
 class Handler(BaseHTTPRequestHandler):
     server: DashboardServer
+    timeout = SOCKET_TIMEOUT  # a client that stalls cannot hold a thread forever
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         pass  # keep the terminal quiet
@@ -88,19 +93,26 @@ class Handler(BaseHTTPRequestHandler):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_bytes(status, body, "application/json; charset=utf-8")
 
+    def single_header(self, name: str) -> str | None:
+        """The header's value, or None if it is absent; repeated headers are refused."""
+        values = self.headers.get_all(name) or []
+        if len(values) > 1:
+            raise ApiError(400, f"repeated {name} header")
+        return values[0] if values else None
+
     def check_host(self) -> None:
         port = self.server.port
-        if self.headers.get("Host") not in (f"{LOCALHOST}:{port}", f"localhost:{port}"):
+        if self.single_header("Host") not in (f"{LOCALHOST}:{port}", f"localhost:{port}"):
             raise ApiError(403, "forbidden host")
 
     def check_write(self) -> None:
         port = self.server.port
-        if self.headers.get("Origin") not in (
+        if self.single_header("Origin") not in (
             f"http://{LOCALHOST}:{port}",
             f"http://localhost:{port}",
         ):
             raise ApiError(403, "forbidden origin")
-        sent = self.headers.get(TOKEN_HEADER) or ""
+        sent = self.single_header(TOKEN_HEADER) or ""
         if not secrets.compare_digest(sent.encode(), self.server.token.encode()):
             raise ApiError(403, "missing or wrong token")
 
@@ -129,6 +141,8 @@ class Handler(BaseHTTPRequestHandler):
             self.route(method, path)
         except ApiError as exc:
             self.send_json(exc.status, {"error": str(exc)})
+        except TimeoutError:
+            self.send_json(408, {"error": "request timed out"})
         except Exception as exc:  # last resort: JSON error, never a dropped connection
             self.send_json(500, {"error": f"internal error: {type(exc).__name__}"})
 

@@ -185,3 +185,58 @@ def test_symlinked_skill_file_stays_a_symlink(tmp_path: Path) -> None:
     link.symlink_to(real)
     set_tags(link, ["x"], hashlib.sha256(real.read_bytes()).hexdigest())
     assert link.is_symlink() and "tags" in real.read_text()
+
+
+def raw_request(port: int, lines: list[str]) -> bytes:
+    import socket
+
+    with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
+        sock.sendall(("\r\n".join(lines) + "\r\n\r\n").encode())
+        return sock.recv(4096)
+
+
+def test_repeated_host_origin_or_token_headers_are_refused(
+    env: tuple[Api, Path, dict[str, Path]],
+) -> None:
+    api, _, _ = env
+    port, token = api.server.port, api.server.token
+    good = f"127.0.0.1:{port}"
+    base = ["PUT /api/skills/aaaaaaaaaaaa/tags HTTP/1.1", "Content-Length: 2"]
+    for dup in (
+        [f"Host: {good}", "Host: evil.com", f"Origin: http://{good}", f"{TOKEN_HEADER}: {token}"],
+        [
+            f"Host: {good}",
+            f"Origin: http://{good}",
+            "Origin: http://evil.com",
+            f"{TOKEN_HEADER}: {token}",
+        ],
+        [
+            f"Host: {good}",
+            f"Origin: http://{good}",
+            f"{TOKEN_HEADER}: {token}",
+            f"{TOKEN_HEADER}: x",
+        ],
+    ):
+        assert b" 400 " in raw_request(port, base + dup).split(b"\r\n")[0] + b" "
+
+
+def test_a_stalled_request_does_not_hold_the_server(
+    env: tuple[Api, Path, dict[str, Path]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import socket
+
+    from skillwhisper import dashboard
+
+    api, _, _ = env
+    monkeypatch.setattr(dashboard.Handler, "timeout", 0.5)
+    port = api.server.port
+    with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
+        head = (
+            f"PUT /api/skills/aaaaaaaaaaaa/tags HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+            f"Origin: http://127.0.0.1:{port}\r\n{TOKEN_HEADER}: {api.server.token}\r\n"
+            "Content-Length: 50000\r\n\r\nxx"
+        )
+        sock.sendall(head.encode())
+        sock.settimeout(5)
+        assert b" 408 " in sock.recv(4096).split(b"\r\n")[0] + b" "  # answered, not hung
+    assert api.call("GET", "/api/skills")[0] == 200  # still serving
