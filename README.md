@@ -74,7 +74,7 @@ metadata:
 ---
 ```
 
-Tags are normalized to lowercase ASCII (`^[a-z0-9-]+$`, up to 30 characters, up to 10 per skill).
+Tags are normalized to lowercase ASCII (`^[a-z0-9][a-z0-9-]*$`, up to 30 characters, up to 10 per skill). Tags on disk that break these rules are ignored when reading and dropped on the next edit, so they can never block you.
 
 ### Sources and read-only skills
 

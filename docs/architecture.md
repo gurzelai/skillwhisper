@@ -26,7 +26,7 @@ Ignored: `.trash`, git and Claude Code worktrees, `node_modules`, `.venv`, `plug
 
 ## Tags
 
-Tags are stored as a comma-separated string in `metadata.tags`, because the standard only allows string values. They are lowercased, stripped of accents and validated (`^[a-z0-9-]+$`, at most 30 characters, at most 10 per skill).
+Tags are stored as a comma-separated string in `metadata.tags`, because the standard only allows string values. They are lowercased, stripped of accents and validated (`^[a-z0-9][a-z0-9-]*$`, at most 30 characters, at most 10 per skill). Tags on disk that break those rules are ignored when reading and dropped on the next edit.
 
 Edits change only the `tags` line; the rest of the file is preserved byte for byte. An edit is refused when:
 
@@ -38,12 +38,12 @@ Writes go through a temp file and a rename, and a symlinked `SKILL.md` stays a s
 
 ## Dashboard
 
-Binds to `127.0.0.1`. It checks the `Host` and `Origin` headers and requires a per-session token on every write, so another website cannot edit your tags. The API accepts index IDs, never paths.
+Binds to `127.0.0.1`. It checks the `Host` and `Origin` headers and requires a per-session token on every write, so another website cannot edit your tags. Repeated `Host`, `Origin` or token headers are refused, and a client that stalls is cut off after 10 seconds. The API accepts index IDs, never paths.
 
 ## Hooks
 
 - `SessionStart` refreshes the index.
-- `UserPromptSubmit` scores the prompt against skill names, descriptions and tags with plain keyword matching (no LLM, no network) and suggests at most one skill that Claude cannot already see, once per session. It never blocks: failures are logged to `~/.claude/skillwhisper/errors.log` and the hook exits cleanly. Set `SKILLWHISPER_SUGGEST=0` to turn it off.
+- `UserPromptSubmit` scores the prompt against skill names, descriptions and tags with plain keyword matching (no LLM, no network; it needs a match on the name or a tag, and common words such as "error" or "test" never count as description matches) and suggests at most one skill that Claude cannot already see, once per session. It never blocks: failures are logged to `~/.claude/skillwhisper/errors.log` and the hook exits cleanly. Set `SKILLWHISPER_SUGGEST=0` to turn it off.
 
 `install` and `uninstall` back up `~/.claude/settings.json` first and only add or remove their own entries.
 
