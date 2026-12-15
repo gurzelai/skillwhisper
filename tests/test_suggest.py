@@ -157,9 +157,9 @@ def test_scan_quiet(home, capsys):  # type: ignore[no-untyped-def]
 
 
 def test_short_name_word_with_description_hint(home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
-    make(home / "projects/social/.claude/skills", "make-plot", "Create a plot from a csv")
+    make(home / "projects/social/.claude/skills", "make-plot", "Create a bar chart plot from a csv")
     indexed(home, capsys)
-    out = hook(monkeypatch, capsys, home, "make me a plot from this csv")
+    out = hook(monkeypatch, capsys, home, "make me a bar chart plot from this csv")
     assert '"make-plot"' in out["systemMessage"]
     for p in ["fix the login bug in react", "what is the weather tomorrow"]:
         assert hook(monkeypatch, capsys, home, p, session="s2") == {}
@@ -215,3 +215,64 @@ def test_generic_description_words_never_count(home, capsys, monkeypatch):  # ty
     indexed(home, capsys)
     prompt = "review this endpoint: the new error handling swallows the query test failure"
     assert hook(monkeypatch, capsys, home, prompt=prompt) == {}
+
+
+BIKE = "Analiza si una bicicleta de segunda mano es buena compra, precio, componentes, motor"
+
+
+@pytest.fixture
+def bikes(home, capsys):  # type: ignore[no-untyped-def]
+    make(home / "projects/bici/.claude/skills", "analizar-bicicleta", BIKE)
+    make(home / "projects/jobs/.claude/skills", "preparar-candidatura", "Prepara una oferta")
+    indexed(home, capsys)
+
+
+def test_leading_action_word_alone_never_matches(bikes, home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
+    """'analiza' / 'analisis' / 'prepara' fit every skill of that kind, not this one."""
+    for p in [
+        "haz un analisis de este coche de segunda mano",
+        "prepara una oferta de segunda mano",
+    ]:
+        assert hook(monkeypatch, capsys, home, p) == {}
+
+
+def test_topic_word_still_matches_with_description_support(bikes, home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
+    out = hook(monkeypatch, capsys, home, "analiza esta bicicleta de segunda mano, precio y motor")
+    assert '"analizar-bicicleta"' in out["systemMessage"]
+
+
+def test_one_skill_word_is_counted_once(bikes, home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
+    # three prompt words resemble the skill word "bicicleta": still a single hit, no support
+    assert hook(monkeypatch, capsys, home, "bicicleta bicicletas bicicleta") == {}
+
+
+def test_long_brief_never_suggests(bikes, home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
+    """Delegated briefs and pasted text always contain some matching word (the Cantabria case)."""
+    brief = "analiza prepara bicicleta candidatura precio motor segunda mano " + " ".join(
+        f"palabra{i}" for i in range(100)
+    )
+    assert hook(monkeypatch, capsys, home, brief) == {}
+
+
+def test_tagged_blocks_in_the_prompt_are_ignored(bikes, home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
+    wrapped = "<system-reminder>bicicleta segunda mano precio motor</system-reminder> hola"
+    assert hook(monkeypatch, capsys, home, wrapped) == {}
+
+
+def test_lone_word_of_a_multi_word_name_is_not_enough(home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
+    make(
+        home / "projects/social/.claude/skills",
+        "analizar-perfil-instagram",
+        "Audita un perfil de Instagram, bio, engagement, publicaciones, hashtags",
+    )
+    indexed(home, capsys)
+    p = "revisa mi perfil de riesgo, bio, engagement, publicaciones, hashtags"
+    assert hook(monkeypatch, capsys, home, p) == {}
+    out = hook(monkeypatch, capsys, home, "audita mi perfil de instagram", session="s2")
+    assert '"analizar-perfil-instagram"' in out["systemMessage"]
+
+
+def test_common_name_words_do_not_identify_a_skill(home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
+    make(home / "projects/social/.claude/skills", "nueva-cuenta-oposicion", "Prepara una cuenta")
+    indexed(home, capsys)
+    assert hook(monkeypatch, capsys, home, "abre una nueva cuenta en el banco") == {}

@@ -43,7 +43,7 @@ Binds to `127.0.0.1`. It checks the `Host` and `Origin` headers and requires a p
 ## Hooks
 
 - `SessionStart` refreshes the index.
-- `UserPromptSubmit` scores the prompt against skill names, descriptions and tags with plain keyword matching (no LLM, no network; it needs a match on the name or a tag, and common words such as "error" or "test" never count as description matches) and suggests at most one skill that Claude cannot already see, once per session. It never blocks: failures are logged to `~/.claude/skillwhisper/errors.log` and the hook exits cleanly. Set `SKILLWHISPER_SUGGEST=0` to turn it off.
+- `UserPromptSubmit` scores the prompt against skill names, descriptions and tags with plain keyword matching (no LLM, no network; it needs a match on the name or a tag, never on the leading action word of the name, and common words such as "error" or "test" never count as description matches; long prompts and `<tag>` blocks are ignored) and suggests at most one skill that Claude cannot already see, once per session. It never blocks: failures are logged to `~/.claude/skillwhisper/errors.log` and the hook exits cleanly. Set `SKILLWHISPER_SUGGEST=0` to turn it off.
 
 `install` and `uninstall` back up `~/.claude/settings.json` first and only add or remove their own entries.
 

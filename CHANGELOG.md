@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 (2026-12-16)
+
+- `suggest`: fewer false positives. The leading action word of a skill name (`analizar-`, `find-`) and a few everyday words (`nueva`, `cuenta`, `informe`...) no longer count as a name match; a skill word counts once however many prompt words resemble it; a multi-word name needs two matching words; the threshold is 5 (two name words, or one plus two description words); text inside `<tag>...</tag>` blocks is ignored and prompts of more than 80 distinct words (briefs, pasted text) never trigger a hint. Replaying 5,775 real prompts, hits dropped from about 1,800 to 30.
+
 ## 1.0.0 (2026-12-12)
 
 - Scanner for global, project, claude.ai and plugin skills, with a JSON index.
