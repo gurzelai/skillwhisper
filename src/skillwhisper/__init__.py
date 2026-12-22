@@ -1,3 +1,3 @@
 """skillwhisper: find the Claude skills you forgot you wrote."""
 
-__version__ = "1.0.1"
+__version__ = "1.1.0"  # the only place it is written: pyproject.toml reads it from here

@@ -6,78 +6,53 @@ import argparse
 import json
 import os
 import sys
-import unicodedata
 from collections import Counter
 from collections.abc import Callable
+from dataclasses import asdict
 from pathlib import Path
 
 from skillwhisper import __version__
 from skillwhisper import install as installer
 from skillwhisper import suggest as suggester
-from skillwhisper.scanner import (
-    ScanResult,
-    Skill,
-    default_project_roots,
-    index_path,
-    read_index,
-    read_index_extras,
-    scan,
-    write_index,
-)
+from skillwhisper.scanner import Skill
+from skillwhisper.store import check_editable, do_scan, find_skill, load, rescan, search
 from skillwhisper.tags import TagEditError, normalize_tag, set_tags
+from skillwhisper.text import clean
 
 HOME_ENV = "SKILLWHISPER_HOME"  # tests point this at a fake home
+DEFAULT_PORT = 8091
 DESC_WIDTH = 80
-
-
-def clean(text: object) -> str:
-    """Make untrusted text safe for a terminal (no escape sequences or control characters)."""
-    return "".join(c if c.isprintable() else "?" for c in str(text))
 
 
 def get_home() -> Path:
     return Path(os.environ.get(HOME_ENV) or Path.home())
 
 
-def fold(text: str) -> str:
-    """Lowercase and strip accents for matching."""
-    decomposed = unicodedata.normalize("NFKD", text)
-    return "".join(c for c in decomposed if not unicodedata.combining(c)).lower()
-
-
-def do_scan(home: Path, roots: list[Path] | None = None) -> ScanResult:
-    explicit = roots is not None
-    chosen = roots if roots is not None else default_project_roots(home)
-    result = scan(home, chosen, explicit_roots=explicit)
-    write_index(result, index_path(home), roots)  # only user-chosen roots are remembered
-    return result
-
-
-def rescan(home: Path) -> ScanResult:
-    """Rescan with the roots of the last scan (defaults if the index has none)."""
-    roots, _ = read_index_extras(index_path(home))
-    return do_scan(home, roots or None)
-
-
-def load(home: Path) -> list[Skill]:
-    """Read the index, scanning first when it is missing or corrupt."""
-    try:
-        return read_index(index_path(home))
-    except (FileNotFoundError, ValueError):
-        return rescan(home).skills
-
-
 def table(rows: list[list[str]]) -> None:
-    header = ["NAME", "SOURCE", "PROJECT", "TAGS", "DESCRIPTION"][: len(rows[0]) if rows else 4]
+    if not rows:
+        print("no skills found")
+        return
+    header = ["NAME", "SOURCE", "FROM", "TAGS", "DESCRIPTION"][: len(rows[0])]
     rows = [[clean(c) for c in r] for r in rows]
     widths = [max(len(r[i]) for r in [header, *rows]) for i in range(len(header))]
     for row in [header, *rows]:
         print("  ".join(c.ljust(w) for c, w in zip(row, widths, strict=True)).rstrip())
 
 
+def origin(s: Skill) -> str:
+    """The project or plugin a skill belongs to."""
+    if s.plugin:
+        return s.plugin if s.enabled else f"{s.plugin} (disabled)"
+    return Path(s.project).name if s.project else "-"
+
+
 def row(s: Skill) -> list[str]:
-    project = Path(s.project).name if s.project else "-"
-    return [s.name, s.source, project, ", ".join(s.tags) or "-"]
+    return [s.name, s.source, origin(s), ", ".join(s.tags) or "-"]
+
+
+def print_json(skills: list[Skill]) -> None:
+    # ASCII only: skill text is untrusted and may carry terminal control characters
+    print(json.dumps([asdict(s) for s in skills], indent=2))
 
 
 def cmd_scan(args: argparse.Namespace, home: Path) -> int:
@@ -114,6 +89,9 @@ def cmd_list(args: argparse.Namespace, home: Path) -> int:
         and (not args.untagged or not s.tags)
         and (not args.problems or s.problems)
     ]
+    if args.json:
+        print_json(skills)
+        return 0
     if args.problems:
         for s in skills:
             print(clean(f"{s.name} ({s.path}): {'; '.join(s.problems)}"))
@@ -122,20 +100,13 @@ def cmd_list(args: argparse.Namespace, home: Path) -> int:
     return 0
 
 
-def search_rank(s: Skill, needle: str) -> int | None:
-    if needle in fold(s.name):
-        return 0
-    if any(needle in fold(t) for t in s.tags):
-        return 1
-    return 2 if needle in fold(s.description) else None
-
-
 def cmd_search(args: argparse.Namespace, home: Path) -> int:
-    needle = fold(args.text)
-    ranked = [(r, s) for s in load(home) if (r := search_rank(s, needle)) is not None]
-    ranked.sort(key=lambda x: x[0])  # stable: keeps name order within a rank
+    skills = search(load(home), " ".join(args.text))
+    if args.json:
+        print_json(skills)
+        return 0
     rows = []
-    for _, s in ranked:
+    for s in skills:
         desc = " ".join(s.description.split())
         if len(desc) > DESC_WIDTH:
             desc = desc[: DESC_WIDTH - 3] + "..."
@@ -149,25 +120,6 @@ def cmd_tags(args: argparse.Namespace, home: Path) -> int:
     for tag, n in sorted(counts.items(), key=lambda x: (-x[1], x[0])):
         print(f"{clean(tag)}  {n}")
     return 0
-
-
-def find_skill(skills: list[Skill], ref: str) -> Skill:
-    by_id = [s for s in skills if s.id == ref]
-    matches = by_id or [s for s in skills if s.name == ref]
-    if not matches:
-        raise ValueError(f"unknown skill: {ref}")
-    if len(matches) > 1:
-        listing = "\n".join(f"  {s.id}  {s.source}  {s.path}" for s in matches)
-        raise ValueError(f"'{ref}' matches several skills, use the id:\n{listing}")
-    return matches[0]
-
-
-def check_editable(s: Skill) -> None:
-    if s.editable:
-        return
-    if s.source in ("plugin", "claudeai"):
-        raise ValueError(f"{s.name} is a {s.source} skill and is read-only")
-    raise ValueError(f"{s.name} has problems, fix them first: " + "; ".join(s.problems))
 
 
 def edit_tags(args: argparse.Namespace, home: Path, add: bool) -> int:
@@ -188,7 +140,7 @@ def edit_tags(args: argparse.Namespace, home: Path, add: bool) -> int:
 
 
 def cmd_dashboard(args: argparse.Namespace, home: Path) -> int:
-    from skillwhisper.dashboard import serve  # lazy: dashboard imports this module
+    from skillwhisper.dashboard import serve  # lazy: keeps the prompt hook fast
 
     return serve(home, args.port, not args.no_browser)
 
@@ -256,10 +208,13 @@ def build_parser() -> argparse.ArgumentParser:
     ls.add_argument("--source", choices=["global", "project", "claudeai", "plugin"])
     ls.add_argument("--untagged", action="store_true")
     ls.add_argument("--problems", action="store_true")
-    sub.add_parser("search", help="search name, tags and description").add_argument("text")
+    ls.add_argument("--json", action="store_true", help="print full records as JSON")
+    se = sub.add_parser("search", help="find skills containing every word, in any order")
+    se.add_argument("text", nargs="+")
+    se.add_argument("--json", action="store_true", help="print full records as JSON")
     sub.add_parser("tags", help="list tags with counts")
     dash = sub.add_parser("dashboard", help="open the local web dashboard")
-    dash.add_argument("--port", type=port_number, default=8091)
+    dash.add_argument("--port", type=port_number, default=DEFAULT_PORT)
     dash.add_argument("--no-browser", action="store_true")
     for name in ("tag", "untag"):
         sp = sub.add_parser(name, help=f"{name} a skill (name or id)")

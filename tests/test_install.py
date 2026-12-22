@@ -63,6 +63,23 @@ def test_install_twice_is_idempotent(home: Path, capsys: pytest.CaptureFixture[s
     assert "nothing to change" in capsys.readouterr().out
 
 
+def test_install_makes_an_older_session_hook_async(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    main(["install"])
+    s = settings(home)
+    hook = s["hooks"]["SessionStart"][0]["hooks"][0]
+    del hook["async"]
+    hook["timeout"] = 99  # changed by the user
+    (home / ".claude/settings.json").write_text(json.dumps(s))
+    capsys.readouterr()
+    assert main(["install"]) == 0
+    assert "updated SessionStart hook" in capsys.readouterr().out
+    [group] = settings(home)["hooks"]["SessionStart"]
+    assert group["hooks"][0]["async"] is True and group["hooks"][0]["timeout"] == 99
+    assert len(backups(home)) == 1
+
+
 def test_invalid_json_refused_and_untouched(home: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = home / ".claude" / "settings.json"
     path.parent.mkdir()
