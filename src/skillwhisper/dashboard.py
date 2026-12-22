@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from skillwhisper.cli import check_editable, load, rescan
 from skillwhisper.scanner import Skill, index_path, read_index_extras
+from skillwhisper.store import check_editable, load, rescan
 from skillwhisper.tags import (
     FileChangedError,
     TagEditError,
@@ -25,7 +25,6 @@ from skillwhisper.tags import (
 )
 
 LOCALHOST = "127.0.0.1"
-DEFAULT_PORT = 8091
 MAX_BODY = 64 * 1024
 MAX_DRAIN = 1024 * 1024
 SOCKET_TIMEOUT = 10  # seconds

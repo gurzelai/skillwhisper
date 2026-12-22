@@ -24,7 +24,7 @@ DEFAULT_PROJECT_ROOTS: list[str] = [
     "~/repos",
     "~/workspace",
 ]
-INDEX_VERSION = 2
+INDEX_VERSION = 3
 MAX_DESCRIPTION = 1024
 SKILL_FILE = "SKILL.md"
 PRUNE_DIRS = {"node_modules", ".venv", "venv", ".git", "__pycache__", ".trash", "dist", "build"}
@@ -46,6 +46,8 @@ class Skill:
     editable: bool
     problems: list[str]
     installed: bool = False  # came from somewhere else (plugin, npx skills, bulk copy)
+    plugin: str | None = None  # plugin that ships it, for the "plugin" source
+    enabled: bool = True  # False when its plugin is installed but switched off
 
 
 @dataclass(frozen=True)
@@ -82,6 +84,11 @@ def _parse_frontmatter(text: str) -> tuple[dict[str, Any] | None, str | None]:
     return data, None
 
 
+def _encodable(text: str) -> str:
+    """Trim, and replace lone surrogates (YAML allows "\\uD800"), which UTF-8 cannot write."""
+    return text.strip().encode("utf-8", "replace").decode("utf-8")
+
+
 def _build_skill(path: Path, real: Path, source: str, project: str | None) -> Skill:
     folder = real.parent.name
     problems: list[str] = []
@@ -104,8 +111,8 @@ def _build_skill(path: Path, real: Path, source: str, project: str | None) -> Sk
             if not isinstance(value, str) or not value.strip():
                 problems.append(f"missing {field}")
         valid = not problems
-        name = raw_name.strip() if isinstance(raw_name, str) and raw_name.strip() else folder
-        description = raw_desc.strip() if isinstance(raw_desc, str) else ""
+        name = _encodable(raw_name) if isinstance(raw_name, str) and raw_name.strip() else folder
+        description = _encodable(raw_desc) if isinstance(raw_desc, str) else ""
         meta = data.get("metadata")
         tags = parse_tags(meta.get("tags")) if isinstance(meta, dict) else []
         has_origin = isinstance(meta, dict) and bool(meta.get("origin"))
@@ -182,6 +189,61 @@ def _known_project_skill_files(home: Path) -> list[Path]:
     return [f for f in files if f.is_file()]
 
 
+def _read_json_object(path: Path) -> dict[str, Any]:
+    """A JSON object written by another tool, or {} when missing or not what we expect."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+@dataclass(frozen=True)
+class Plugin:
+    name: str
+    root: Path
+    enabled: bool = True
+    declared: tuple[str, ...] | None = None  # its skill folders, when the marketplace lists them
+
+    def skill_files(self) -> list[Path]:
+        """Several plugins can share one repository: a declared list says which skills are its."""
+        if self.declared is None:
+            return sorted(self.root.glob(f"skills/*/{SKILL_FILE}"))
+        base = self.root.resolve()
+        folders = [f for d in self.declared if (f := (base / d).resolve()).is_relative_to(base)]
+        files = [f / SKILL_FILE for f in folders]
+        for folder in folders:  # an entry may also be a folder of skills
+            files += sorted(folder.glob(f"*/{SKILL_FILE}"))
+        return [f for f in files if f.is_file()]
+
+
+def _declared_skills(entry: dict[str, Any]) -> tuple[str, ...] | None:
+    declarations = entry.get("entryDeclarations")
+    listed = declarations.get("skills") if isinstance(declarations, dict) else None
+    if not isinstance(listed, list):
+        return None
+    return tuple(d for d in listed if isinstance(d, str) and "\0" not in d)
+
+
+def _installed_plugins(home: Path) -> list[Plugin]:
+    """Plugins the user installed. `plugins/marketplaces` is not read: it holds the whole
+    catalog of every marketplace, mostly plugins the user never installed."""
+    base = home / ".claude" / "plugins"
+    listed = _read_json_object(base / "installed_plugins.json").get("plugins")
+    switches = _read_json_object(home / ".claude" / "settings.json").get("enabledPlugins")
+    found: list[Plugin] = []
+    for key, installs in listed.items() if isinstance(listed, dict) else ():
+        enabled = not (isinstance(switches, dict) and switches.get(key) is False)
+        for entry in installs if isinstance(installs, list) else [installs]:
+            root = entry.get("installPath") if isinstance(entry, dict) else None
+            if isinstance(root, str) and os.path.isabs(root) and "\0" not in root:
+                name = str(key).split("@")[0]
+                found.append(Plugin(name, Path(root), enabled, _declared_skills(entry)))
+    # plugins synced from claude.ai: synced/<account>/<plugin>
+    found += [Plugin(d.name, d) for d in sorted(base.glob("synced/[!.]*/[!.]*")) if d.is_dir()]
+    return found
+
+
 def _tree_skill_files(root: Path) -> list[Path]:
     if not root.is_dir():
         return []
@@ -224,11 +286,16 @@ def _lock_names(home: Path) -> set[str]:
 
 
 def _mark_installed(skills: list[Skill], home: Path) -> list[Skill]:
-    """Guess which of your own-looking skills you did not write: lock file, `origin`, bulk copy."""
+    """Guess which of your own-looking skills you did not write: lock file, `origin`, bulk copy.
+
+    Only global skills count as a bulk copy: cloning your own repository also writes all its
+    project skills in the same minute."""
     locked = _lock_names(home)
     minutes: dict[int, int] = {}
     stamp: dict[str, int] = {}
     for s in skills:
+        if s.source != "global":
+            continue
         try:
             stamp[s.id] = int(Path(s.path).stat().st_mtime // 60)
         except OSError:
@@ -249,8 +316,16 @@ def scan(home: Path, project_roots: list[Path], *, explicit_roots: bool = False)
         (p, "global") for p in _global_skill_files(home, warnings)
     ]
     claude = home / ".claude"
+    plugin_of: dict[Path, Plugin] = {}
+    shipped: set[tuple[str, str]] = set()
     candidates += [(p, "claudeai") for p in _tree_skill_files(claude / "skills" / "synced")]
-    candidates += [(p, "plugin") for p in _tree_skill_files(claude / "plugins" / "marketplaces")]
+    for plugin in _installed_plugins(home):
+        for file in plugin.skill_files():
+            # the same plugin installed for the user and for a project is still one skill
+            if (plugin.name, file.parent.name) not in shipped:
+                shipped.add((plugin.name, file.parent.name))
+                plugin_of.setdefault(file, plugin)
+    candidates += [(p, "plugin") for p in plugin_of]
     if not explicit_roots:
         candidates += [(p, "project") for p in _known_project_skill_files(home)]
     for root in project_roots:
@@ -268,7 +343,10 @@ def scan(home: Path, project_roots: list[Path], *, explicit_roots: bool = False)
             continue
         seen.add(real)
         project = None if source in READ_ONLY_SOURCES else _project_of(real, home_real)
-        skills.append(_build_skill(path, real, source, project))
+        skill = _build_skill(path, real, source, project)
+        if origin := plugin_of.get(path):
+            skill = replace(skill, plugin=origin.name, enabled=origin.enabled)
+        skills.append(skill)
     skills = _mark_installed(skills, home)
     skills.sort(key=lambda s: (s.name, s.path))
     return ScanResult(skills, warnings)

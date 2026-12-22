@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 import pytest
+from plugins import install_plugin
 from test_cli import make
 
 from skillwhisper.cli import main
@@ -24,7 +25,7 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "Generate invoices as PDF",
         "[finance, billing]",
     )
-    make(h / ".claude/plugins/marketplaces/m/skills", "plugin-invoice", "invoice generator")
+    make(install_plugin(h), "plugin-invoice", "invoice generator")
     (h / "projects/other").mkdir(parents=True)
     return h
 
@@ -115,6 +116,14 @@ def test_disabled_by_env(home, capsys, monkeypatch):  # type: ignore[no-untyped-
 def test_missing_index_no_output(home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
     assert hook(monkeypatch, capsys, home) == {}
     assert not (home / ".claude/skillwhisper/index.json").exists()
+
+
+def test_index_of_an_older_version_is_not_an_error(home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
+    indexed(home, capsys)
+    index = home / ".claude/skillwhisper/index.json"
+    index.write_text(json.dumps({"version": 1, "skills": []}))
+    assert hook(monkeypatch, capsys, home) == {}
+    assert not (home / ".claude/skillwhisper/errors.log").exists()
 
 
 def test_corrupt_stdin_exits_zero_and_logs(home, capsys, monkeypatch):  # type: ignore[no-untyped-def]

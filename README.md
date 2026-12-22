@@ -19,7 +19,7 @@ Claude Code loads project skills only when a session starts inside that project.
 
 | | |
 |---|---|
-| **Discovery** | Scans global skills, each project's `.claude/skills`, claude.ai-synced skills and plugin skills. Nothing is copied or moved. |
+| **Discovery** | Scans global skills, each project's `.claude/skills`, claude.ai-synced skills and the skills of your installed plugins. Nothing is copied or moved. |
 | **Portable tags** | Tags are stored in the standard [`metadata`](https://agentskills.io/specification) field of `SKILL.md`, so they remain useful without Skillwhisper. |
 | **Dashboard** | Local web UI to search, filter by tag, source or project, read a skill and edit its tags, with undo. No account, no network. |
 | **In-session hints** | A `UserPromptSubmit` hook matches your prompt against skills from other projects and shows a one-line hint with the command to use it. |
@@ -38,13 +38,13 @@ pipx install skillwhisper
 skillwhisper install
 ```
 
-`install` adds the bundled skill to `~/.claude/skills/` and registers two hooks in `~/.claude/settings.json` (a backup is written first). It only touches its own entries.
+`install` adds the bundled skill to `~/.claude/skills/` and registers two hooks in `~/.claude/settings.json` (a backup is written first). It only touches its own entries. Run it again after upgrading to refresh them.
 
 ## Usage
 
 ```bash
 skillwhisper dashboard                         # open http://127.0.0.1:8091
-skillwhisper search invoice                    # search names, tags and descriptions
+skillwhisper search invoice pdf                # skills with both words, in any order
 skillwhisper list --tag finance                # filter by tag
 skillwhisper tag analyze-vehicle shopping cars # add tags
 skillwhisper promote analyze-vehicle           # make a project skill global (symlink)
@@ -53,8 +53,8 @@ skillwhisper promote analyze-vehicle           # make a project skill global (sy
 | Command | Description |
 |---|---|
 | `scan [--root DIR] [--quiet]` | Rebuild the index. Runs automatically at session start and when the index is missing. |
-| `list [--tag T] [--source S] [--untagged] [--problems]` | List skills, optionally filtered. `--problems` shows malformed `SKILL.md` files. |
-| `search QUERY` | Search names, tags and descriptions (accent-insensitive). |
+| `list [--tag T] [--source S] [--untagged] [--problems] [--json]` | List skills, optionally filtered. `--problems` shows malformed `SKILL.md` files. |
+| `search WORD... [--json]` | Find skills whose name, tags or description contain every word (accents and case are ignored). |
 | `tags` | List all tags with their counts. |
 | `tag SKILL TAG...` / `untag SKILL TAG...` | Add or remove tags, by skill name or index id. |
 | `promote SKILL` | Make a project skill available globally through a symlink. |
@@ -83,7 +83,7 @@ Tags are normalized to lowercase ASCII (`^[a-z0-9][a-z0-9-]*$`, up to 30 charact
 | Global | `~/.claude/skills/` | editable |
 | Project | `<project>/.claude/skills/` | editable |
 | claude.ai | skills synced from claude.ai | read-only |
-| Plugin | skills installed by a Claude Code plugin | read-only |
+| Plugin | plugins you installed, including disabled ones | read-only |
 
 Read-only skills (🔒 in the dashboard) are listed and searchable, but their files are never written, because a plugin update or a claude.ai sync would overwrite the change. A skill is also locked when its `SKILL.md` is malformed; `skillwhisper list --problems` explains why.
 
@@ -108,7 +108,7 @@ disk ──▶ scanner ──▶ index.json ──┬──▶ CLI
 
 1. **Scan.** Projects are discovered from `~/.claude.json` and common roots. Each `SKILL.md` frontmatter is parsed and the index is rebuilt from scratch and written atomically, so it never drifts from disk. Several hundred skills scan in under a second.
 2. **Tag.** An edit rewrites only the `tags` line: the rest of the file is preserved byte for byte, the write is atomic, and it is refused if the file changed since the last scan.
-3. **Hint.** A `SessionStart` hook refreshes the index. A `UserPromptSubmit` hook scores the prompt against names, descriptions and tags using keyword matching, with no model call and no network, and suggests at most one skill the current session cannot already see.
+3. **Hint.** A `SessionStart` hook refreshes the index in the background, so sessions start without waiting for it. A `UserPromptSubmit` hook scores the prompt against names, descriptions and tags using keyword matching, with no model call and no network, and suggests at most one skill the current session cannot already see.
 
 See [docs/architecture.md](docs/architecture.md) for the full design.
 
@@ -156,7 +156,7 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/ruff check . && .venv/bin/mypy src
 ```
 
-CI runs the test suite, ruff and mypy (strict) on Linux and macOS with Python 3.10 to 3.13. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
+CI runs the test suite, ruff and mypy (strict) on Linux and macOS with Python 3.10 to 3.14. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
 
 ## License
 

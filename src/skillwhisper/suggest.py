@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from skillwhisper.scanner import Skill, index_path, read_index
+from skillwhisper.text import fold
 
 THRESHOLD = 5  # two name words, or one name word plus two description words
 NAME_WEIGHT, DESC_WEIGHT = 3, 1
@@ -61,14 +62,8 @@ STOPWORDS = set(
 )
 
 
-def _fold(text: str) -> str:
-    from skillwhisper.cli import fold
-
-    return fold(text)
-
-
 def words(text: str) -> set[str]:
-    found = re.findall(r"[a-z0-9]+", _fold(text))
+    found = re.findall(r"[a-z0-9]+", fold(text))
     return {w for w in found if len(w) >= MIN_WORD and w not in STOPWORDS}
 
 
@@ -91,7 +86,7 @@ def _hit(word: str, groups: dict[str, set[str]]) -> bool:
 def _key_words(skill: Skill) -> list[str]:
     """Name and tag words that identify the skill. The leading action word of a name
     (analizar-bicicleta, find-grants) is not one: it fits any skill of the same kind."""
-    parts = re.findall(r"[a-z0-9]+", _fold(skill.name))
+    parts = re.findall(r"[a-z0-9]+", fold(skill.name))
     if len(parts) > 1 and (SPANISH_INFINITIVE.fullmatch(parts[0]) or parts[0] in ACTION_WORDS):
         parts = parts[1:]
     found = parts + sorted(words(" ".join(skill.tags)))
@@ -201,8 +196,8 @@ def run(home: Path, stdin_text: str, env_flag: str | None) -> dict[str, Any] | N
     prompt, cwd, session = data["prompt"], Path(data["cwd"]).resolve(), str(data["session_id"])
     try:
         skills = read_index(index_path(home))
-    except FileNotFoundError:
-        return None
+    except (FileNotFoundError, ValueError):
+        return None  # no usable index yet: the SessionStart scan rebuilds it
     state = _state_file(home, session)
     seen = _load_seen(state)
     match = best_match(skills, prompt, cwd, seen)

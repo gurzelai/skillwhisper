@@ -5,8 +5,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from plugins import install_plugin
 
 from skillwhisper.scanner import (
+    INDEX_VERSION,
     ScanResult,
     default_project_roots,
     index_path,
@@ -51,7 +53,7 @@ def by_name(result: ScanResult) -> dict[str, list[Any]]:
 def test_each_source_found(home: Path, projects: Path) -> None:
     make_skill(home / ".claude/skills", "g")
     make_skill(home / ".claude/skills/synced/sub", "c")
-    make_skill(home / ".claude/plugins/marketplaces/m/skills", "p")
+    make_skill(install_plugin(home), "p")
     make_skill(projects / "app/.claude/skills", "pr")
     res = scan(home, [projects])
     got = {s.name: s for s in res.skills}
@@ -66,6 +68,101 @@ def test_each_source_found(home: Path, projects: Path) -> None:
     assert [got[n].editable for n in ("g", "pr", "c", "p")] == [True, True, False, False]
     assert got["c"].problems == []
     assert len(got["g"].id) == 12 and len(got["g"].sha256) == 64
+
+
+def test_marketplace_catalog_is_not_installed(home: Path) -> None:
+    make_skill(home / ".claude/plugins/marketplaces/m/some-plugin/skills", "never-installed")
+    make_skill(install_plugin(home, "real", enabled=True), "mine")
+    make_skill(install_plugin(home, "off", enabled=False), "sleeping")
+    got = {s.name: (s.plugin, s.enabled) for s in scan(home, []).skills}
+    assert got == {"mine": ("real", True), "sleeping": ("off", False)}
+
+
+def test_old_plugin_versions_left_in_the_cache_are_ignored(home: Path) -> None:
+    skills = install_plugin(home, "kit")
+    make_skill(skills, "current")
+    make_skill(skills.parent.parent / "0.9.0/skills", "current")
+    assert len(scan(home, []).skills) == 1
+
+
+def test_plugins_synced_from_claude_ai(home: Path) -> None:
+    make_skill(home / ".claude/plugins/synced/account/notes-kit/skills", "take-notes")
+    [skill] = scan(home, []).skills
+    assert (skill.source, skill.plugin, skill.editable) == ("plugin", "notes-kit", False)
+
+
+@pytest.mark.parametrize(
+    "record",
+    [
+        "{not json",
+        "[]",
+        '{"plugins": []}',
+        '{"plugins": {"a@m": null, "b@m": ["x", {}, {"installPath": 3}]}}',
+        '{"plugins": {"gone@m": [{"installPath": "/does/not/exist"}]}}',
+        '{"plugins": {"nul@m": [{"installPath": "/tmp/\\u0000x"}]}}',
+    ],
+)
+def test_unexpected_plugin_record_is_ignored(home: Path, record: str) -> None:
+    (home / ".claude/plugins").mkdir()
+    (home / ".claude/plugins/installed_plugins.json").write_text(record)
+    make_skill(home / ".claude/skills", "g")
+    assert [s.name for s in scan(home, []).skills] == ["g"]
+
+
+def edit_plugin_record(home: Path, name: str, installs: list[dict[str, Any]]) -> None:
+    record = home / ".claude/plugins/installed_plugins.json"
+    data = json.loads(record.read_text())
+    data["plugins"][f"{name}@market"] = installs
+    record.write_text(json.dumps(data))
+
+
+def test_only_declared_skills_of_a_shared_repository(home: Path) -> None:
+    skills = install_plugin(home, "kit")
+    for name in ("listed", "of-another-plugin"):
+        make_skill(skills, name)
+    make_skill(skills.parent / "extra", "grouped")
+    make_skill(home / "outside", "escaped")
+    declared = ["./skills/listed", "./extra", "../../../../../../outside/escaped", "./gone", 3]
+    entry = {"installPath": str(skills.parent), "entryDeclarations": {"skills": declared}}
+    edit_plugin_record(home, "kit", [entry])
+    assert [s.name for s in scan(home, []).skills] == ["grouped", "listed"]
+
+
+def test_plugin_installed_in_two_scopes_is_listed_once(home: Path) -> None:
+    skills = install_plugin(home, "kit")
+    make_skill(skills, "same")
+    older = skills.parent.parent / "0.9.0"
+    make_skill(older / "skills", "same")
+    edit_plugin_record(
+        home, "kit", [{"installPath": str(skills.parent)}, {"installPath": str(older)}]
+    )
+    assert len(scan(home, []).skills) == 1
+
+
+@pytest.mark.parametrize("path", ["", ".", "relative/dir"])
+def test_relative_plugin_path_never_scans_the_current_folder(
+    home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    make_skill(tmp_path / "cwd/skills", "stray")
+    make_skill(tmp_path / "cwd/relative/dir/skills", "stray2")
+    monkeypatch.chdir(tmp_path / "cwd")
+    install_plugin(home, "kit")
+    edit_plugin_record(home, "kit", [{"installPath": path}])
+    assert scan(home, []).skills == []
+
+
+def test_lone_surrogate_does_not_break_the_index(home: Path) -> None:
+    make_skill(home / ".claude/skills", "odd", '---\nname: odd\ndescription: "a \\uD800"\n---\n')
+    res = scan(home, [])
+    write_index(res, index_path(home))
+    assert read_index(index_path(home)) == res.skills
+    assert res.skills[0].description == "a ?"
+
+
+def test_cloned_project_with_many_skills_stays_own(home: Path, projects: Path) -> None:
+    for name in ("one", "two", "three", "four"):
+        make_skill(projects / "cloned/.claude/skills", name)
+    assert not any(s.installed for s in scan(home, [projects]).skills)
 
 
 def test_ignored_dirs(home: Path, projects: Path) -> None:
@@ -203,7 +300,7 @@ def test_index_round_trip(home: Path, projects: Path) -> None:
     assert path == home / ".claude/skillwhisper/index.json"
     write_index(res, path)
     assert read_index(path) == res.skills
-    assert json.loads(path.read_text())["version"] == 2
+    assert json.loads(path.read_text())["version"] == INDEX_VERSION
     assert [p.name for p in path.parent.iterdir()] == ["index.json"]
 
 

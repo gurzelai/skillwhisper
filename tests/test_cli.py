@@ -1,6 +1,8 @@
+import json
 from pathlib import Path
 
 import pytest
+from plugins import install_plugin
 
 from skillwhisper.cli import main
 from skillwhisper.scanner import index_path, read_index
@@ -26,7 +28,7 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     make(g, "beta", "Mentions alpha in text", "ops")
     make(g, "gamma", "Plain one")
     make(h / "projects" / "app" / ".claude" / "skills", "proj-skill", "Project thing")
-    make(h / ".claude" / "plugins" / "marketplaces" / "m" / "skills", "plug")
+    make(install_plugin(h), "plug")
     return h
 
 
@@ -38,8 +40,7 @@ def run(capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, str, str]:
 
 def test_scan_writes_index_and_summarizes(home: Path, capsys: pytest.CaptureFixture[str]) -> None:
     make(home / ".claude" / "skills", "broken", "x").write_text("no frontmatter")
-    plugins = home / ".claude" / "plugins" / "marketplaces" / "m" / "skills"
-    make(plugins, "badplug", "x").write_text("no frontmatter")
+    make(install_plugin(home), "badplug", "x").write_text("no frontmatter")
     code, out, _ = run(capsys, "scan")
     assert code == 0
     assert "7 skills indexed" in out
@@ -93,6 +94,34 @@ def test_search_ranking_and_accents(home: Path, capsys: pytest.CaptureFixture[st
     assert "alpha" in out and "Café invoices" in out
     _, out, _ = run(capsys, "search", "finance")  # tag match
     assert "alpha" in out
+
+
+def test_search_matches_every_word_in_any_order(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, out, _ = run(capsys, "search", "invoices alpha")  # tag/description word + name word
+    assert out.splitlines()[1].startswith("alpha") and "beta" not in out
+    _, unquoted, _ = run(capsys, "search", "invoices", "alpha")
+    assert unquoted == out
+    _, out, _ = run(capsys, "search", "alpha nothing-like-this")
+    assert out == "no skills found\n"
+
+
+def test_json_output(home: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _, out, _ = run(capsys, "search", "cafe", "--json")
+    assert [(s["name"], s["tags"]) for s in json.loads(out)] == [("alpha", ["finance", "ops"])]
+    _, out, _ = run(capsys, "list", "--source", "plugin", "--json")
+    assert [(s["name"], s["plugin"]) for s in json.loads(out)] == [("plug", "plugkit")]
+    _, out, _ = run(capsys, "list", "--tag", "nope", "--json")
+    assert json.loads(out) == []
+
+
+def test_list_shows_the_plugin_and_whether_it_is_disabled(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    install_plugin(home, enabled=False)
+    _, out, _ = run(capsys, "list", "--source", "plugin")
+    assert "plugkit (disabled)" in out
 
 
 def test_tags_counts(home: Path, capsys: pytest.CaptureFixture[str]) -> None:

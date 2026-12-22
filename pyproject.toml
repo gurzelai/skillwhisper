@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skillwhisper"
-version = "1.0.1"
+dynamic = ["version"]
 description = "Find the Claude skills you forgot you wrote."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,6 +20,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Software Development",
 ]
 dependencies = ["PyYAML>=6"]
@@ -34,6 +35,9 @@ Changelog = "https://github.com/gurzelai/skillwhisper/blob/main/CHANGELOG.md"
 
 [project.scripts]
 skillwhisper = "skillwhisper.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "skillwhisper.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]

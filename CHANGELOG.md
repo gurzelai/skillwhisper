@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (unreleased)
+
+- Fixed: plugin skills came from the whole marketplace catalog, so skills of plugins you never installed were listed as yours. Only installed plugins are scanned now, and the plugin name is shown, with `(disabled)` when it is switched off.
+- Fixed: `search` with several words only matched the exact phrase. Now every word must appear, in any order, in the CLI and in the dashboard.
+- Fixed: a cloned repository with three or more skills lost its "made by me" mark.
+- Fixed: opening two skills quickly in the dashboard could show the text of the first one.
+- The session hook runs in the background and no longer delays the start of Claude Code. Run `skillwhisper install` again to update an existing installation.
+- New: `--json` for `list` and `search`. An empty result says so instead of printing a bare header.
+
 ## 1.0.1 (2026-12-16)
 
 - `suggest`: fewer false positives. The leading action word of a skill name (`analizar-`, `find-`) and a few everyday words (`nueva`, `cuenta`, `informe`...) no longer count as a name match; a skill word counts once however many prompt words resemble it; a multi-word name needs two matching words; the threshold is 5 (two name words, or one plus two description words); text inside `<tag>...</tag>` blocks is ignored and prompts of more than 80 distinct words (briefs, pasted text) never trigger a hint. Replaying 5,775 real prompts, hits dropped from about 1,800 to 30.

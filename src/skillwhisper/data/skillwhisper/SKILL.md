@@ -7,9 +7,11 @@ description: Use when the user asks whether they already have a skill for someth
 
 Searches the user's skill index (built by `skillwhisper`) across all projects.
 
-1. Run `skillwhisper search "<keywords>"`; also `skillwhisper list --untagged`, `skillwhisper tags`.
-   If the index is missing, run `skillwhisper scan` first.
-2. Answer with the skill name, its project and what it does.
+1. Run `skillwhisper search <word>`; also `skillwhisper list --untagged`, `skillwhisper tags`.
+   - Every word must match, so start with one or two and add more only to narrow the results.
+   - Before saying there is no such skill, try synonyms, and both English and the user's language.
+2. Answer with the skill name, the project or plugin it comes from and what it does.
+   A plugin marked `(disabled)` is installed but switched off: the user can enable it with `/plugin`.
 3. A skill from another project is not visible in this session. Explain the options:
    - `cd <project> && claude` (work in that project);
    - `claude --add-dir <project>` (add it to this session);

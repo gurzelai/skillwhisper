@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from plugins import install_plugin
 
 from skillwhisper.cli import do_scan
 from skillwhisper.dashboard import MAX_BODY, TOKEN_HEADER, DashboardServer
@@ -61,7 +62,7 @@ def env(tmp_path: Path) -> Iterator[tuple[Api, Path, dict[str, Path]]]:
     files = {
         "alpha": make(g, "alpha", "metadata:\n  tags: ops\n"),
         "broken": make(g, "other", ""),
-        "plug": make(home / ".claude" / "plugins" / "marketplaces" / "m" / "skills", "plug"),
+        "plug": make(install_plugin(home), "plug"),
     }
     files["broken"].write_text("no frontmatter")
     do_scan(home)

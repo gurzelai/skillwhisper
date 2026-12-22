@@ -15,10 +15,11 @@ from typing import Any
 SKILL_NAME = "skillwhisper"
 MARKER = ".skillwhisper"  # proves the folder was installed by us
 PACKAGED_SKILL = Path(__file__).parent / "data" / SKILL_NAME
-# (event, subcommand args, timeout in seconds)
-HOOKS: list[tuple[str, list[str], int]] = [
-    ("SessionStart", ["scan", "--quiet"], 30),
-    ("UserPromptSubmit", ["suggest"], 5),
+# (event, subcommand args, extra hook fields; timeout in seconds)
+HOOKS: list[tuple[str, list[str], dict[str, Any]]] = [
+    # async: the scan must not delay the start of the session
+    ("SessionStart", ["scan", "--quiet"], {"timeout": 30, "async": True}),
+    ("UserPromptSubmit", ["suggest"], {"timeout": 5}),
 ]
 
 
@@ -101,14 +102,25 @@ def install(home: Path) -> list[str]:
     settings = _load_settings(settings_path)  # validate before touching anything
     exe = shlex.quote(executable())
     lines: list[str] = []
-    for event, args, timeout in HOOKS:
+    for event, args, fields in HOOKS:
         groups = _event_groups(settings, event, create=True)
         assert groups is not None
-        if any(
-            _is_ours(h, args) for g in groups if isinstance(g, dict) for h in g.get("hooks", [])
-        ):
+        ours = [
+            h
+            for g in groups
+            if isinstance(g, dict)
+            for h in g.get("hooks", [])
+            if _is_ours(h, args)
+        ]
+        if ours:
+            # installed by an older version: add the fields it lacks, keep what the user set
+            outdated = [h for h in ours if fields.keys() - h.keys()]
+            for h in outdated:
+                h.update({k: v for k, v in fields.items() if k not in h})
+            if outdated:
+                lines.append(f"updated {event} hook")
             continue
-        handler = {"type": "command", "command": f"{exe} {' '.join(args)}", "timeout": timeout}
+        handler = {"type": "command", "command": f"{exe} {' '.join(args)}", **fields}
         groups.append({"hooks": [handler]})
         lines.append(f"added {event} hook: {handler['command']}")
     if lines:
