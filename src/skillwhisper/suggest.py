@@ -9,33 +9,37 @@ import shlex
 import time
 import traceback
 from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from skillwhisper.scanner import Skill, index_path, read_index
 from skillwhisper.text import fold
+from skillwhisper.wordlists import (
+    ACTION_WORDS,
+    EVERYDAY_WORDS,
+    GENERIC_NAME_WORDS,
+    STOPWORDS,
+)
 
-THRESHOLD = 5  # two name words, or one name word plus two description words
-NAME_WEIGHT, DESC_WEIGHT = 3, 1
-MAX_DESC_HITS = 2  # a long prompt must not reach the threshold on description words alone
+NAME_WEIGHT = 3
+MAX_DESC_HITS = 3  # a long prompt must not reach the threshold on description words alone
 MIN_WORD = 3
 MAX_PROMPT_WORDS = 80  # longer prompts are briefs or pasted text: some word always matches
+# A short request is mostly its topic, so one name word plus a hint of support is enough. A long
+# one mentions many things in passing: two name words, or one plus three description words.
+SHORT_PROMPT_WORDS = 12
+SHORT_THRESHOLD, LONG_THRESHOLD = 4, 6
+# Without a name word, a short prompt needs this many supporting words, or two that are at least
+# this share of what it says.
+MIN_SUPPORT = 3
+MIN_COVERAGE = 0.4
 GENERIC_DESC_SKILLS = 5  # a description word found in this many skills identifies none of them
 TAG_BLOCK = re.compile(r"<([a-z][\w-]*)\b[^>]*>.*?</\1>", re.DOTALL)  # <system-reminder>, pastes
+QUOTED = re.compile(r'["“«]([^"“”«»]{3,80})["”»]')  # trigger phrases: Use when I say "settle up"
 SPANISH_INFINITIVE = re.compile(r"[a-z]{3,}(?:ar|er|ir)")  # analizar, preparar, buscar...
-GENERIC_NAME_WORDS = frozenset(  # too common in everyday prompts to identify a skill
-    """
-    nueva nuevo nuevas nuevos cuenta cuentas informe informes resumen resumenes datos tema
-    new account accounts report reports summary tool tools helper
-    """.split()  # noqa: SIM905
-)
-ACTION_WORDS = frozenset(  # English verbs that start skill names (find-grants, run-tests)
-    """
-    analyze audit build check create find fix generate get make parse review run search send
-    summarize update validate write
-    """.split()  # noqa: SIM905
-)
 STEM = 5  # words are compared only when their first 5 letters match...
 PREFIX_SHARE = 0.6  # ...and their shared start covers 60% of the longer word
 SAFE_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")  # SKILL.md may come from untrusted repos
@@ -43,33 +47,27 @@ SAFE_PATH = re.compile(
     r"[\w./@+:~ -]{1,300}"
 )  # project paths end up in a shell command and in LLM context
 STATE_MAX_AGE = 7 * 24 * 3600
-# Words that show up in almost every long skill description (and in pasted logs and code
-# reviews): they never count as a description match.
-GENERIC_DESC_WORDS = frozenset(
-    """
-    error errors test tests new create data order query services service handling handle
-    code file files add run set get use used based work project user users build check
-    """.split()  # noqa: SIM905
-)
-STOPWORDS = set(
-    """
-    the and for with that this from have has are was you your can could would should about
-    into what when where which how not but all any need want make use using please help let
-    get just like some more than then them they will also que los las una uno unos unas con
-    por para como pero mas del esta este esto esos esas cual cuando donde quiero necesito
-    hacer puedes puedo tengo tiene sobre entre
-    """.split()  # noqa: SIM905
-)
+
+Stems = dict[str, set[str]]
+
+
+def _singular(word: str) -> str:
+    """photos and photo, reseñas and reseña: stems alone miss plurals of short words."""
+    plural = len(word) > MIN_WORD and word.endswith("s") and not word.endswith("ss")
+    return word[:-1] if plural else word
+
+
+def _tokens(text: str) -> list[str]:
+    return [w for w in re.findall(r"[a-z0-9]+", fold(text)) if len(w) >= MIN_WORD]
 
 
 def words(text: str) -> set[str]:
-    found = re.findall(r"[a-z0-9]+", fold(text))
-    return {w for w in found if len(w) >= MIN_WORD and w not in STOPWORDS}
+    return {_singular(w) for w in _tokens(text) if w not in STOPWORDS}
 
 
-def _by_stem(text: str) -> dict[str, set[str]]:
-    groups: dict[str, set[str]] = {}
-    for w in words(text):
+def _by_stem(found: Iterable[str]) -> Stems:
+    groups: Stems = {}
+    for w in found:
         groups.setdefault(w[:STEM], set()).add(w)
     return groups
 
@@ -79,18 +77,38 @@ def _close(a: str, b: str) -> bool:
     return len(os.path.commonprefix([a, b])) >= PREFIX_SHARE * max(len(a), len(b))
 
 
-def _hit(word: str, groups: dict[str, set[str]]) -> bool:
+def _hit(word: str, groups: Stems) -> bool:
     return any(_close(word, w) for w in groups.get(word[:STEM], ()))
 
 
-def _key_words(skill: Skill) -> list[str]:
-    """Name and tag words that identify the skill. The leading action word of a name
-    (analizar-bicicleta, find-grants) is not one: it fits any skill of the same kind."""
+EVERYDAY = _by_stem(map(_singular, EVERYDAY_WORDS))
+
+
+@dataclass(frozen=True)
+class Prompt:
+    words: set[str]
+    stems: Stems
+    all_stems: Stems  # stopwords included: "make" and "hacer" are also the action of a skill
+
+    @classmethod
+    def parse(cls, text: str) -> Prompt:
+        text = TAG_BLOCK.sub(" ", text)
+        found = words(text)
+        return cls(found, _by_stem(found), _by_stem(map(_singular, _tokens(text))))
+
+
+def _key_words(skill: Skill) -> tuple[set[str], str | None]:
+    """Name and tag words that identify the skill, and the leading action word of its name.
+
+    The action (analizar-bicicleta, find-grants) fits any skill of the same kind, so it only
+    supports other matches."""
     parts = re.findall(r"[a-z0-9]+", fold(skill.name))
+    action = None
     if len(parts) > 1 and (SPANISH_INFINITIVE.fullmatch(parts[0]) or parts[0] in ACTION_WORDS):
-        parts = parts[1:]
-    found = parts + sorted(words(" ".join(skill.tags)))
-    return [w for w in found if len(w) >= MIN_WORD and w not in GENERIC_NAME_WORDS]
+        action, parts = _singular(parts[0]), parts[1:]
+    name = {_singular(w) for w in parts if len(w) >= MIN_WORD and w not in GENERIC_NAME_WORDS}
+    tags = {w for w in words(" ".join(skill.tags)) if w not in GENERIC_NAME_WORDS}
+    return name | tags, action
 
 
 def generic_stems(skills: list[Skill]) -> frozenset[str]:
@@ -101,26 +119,55 @@ def generic_stems(skills: list[Skill]) -> frozenset[str]:
     return frozenset(stem for stem, n in count.items() if n >= GENERIC_DESC_SKILLS)
 
 
-def score(prompt: set[str], skill: Skill, generic: frozenset[str] = frozenset()) -> int:
-    """0 unless a prompt word matches a key name/tag word; description words only add up to a cap.
+def _desc_hits(prompt: Prompt, skill: Skill, own: Stems, generic: frozenset[str]) -> int:
+    """Description words found in the prompt. Forms of one word (search, searching) count once,
+    and words already in the name do not count again."""
+    return len(
+        {
+            w[:STEM]
+            for w in words(skill.description)
+            if _hit(w, prompt.stems)
+            and w[:STEM] not in generic
+            and not w.isdigit()
+            and not _hit(w, EVERYDAY)
+            and not _hit(w, own)
+        }
+    )
 
-    Each word of the skill counts once, however many prompt words resemble it."""
-    prompt_groups = _by_stem(" ".join(prompt))
-    key = _key_words(skill)
-    name_hits = sum(1 for k in set(key) if _hit(k, prompt_groups))
-    if name_hits == 0 or (name_hits == 1 and len(set(key)) > 1):
-        return 0  # a lone word of a multi-word name (perfil, cuenta) is not the skill's topic
-    strong = _by_stem(" ".join(key))
-    desc = words(skill.description) - set(key)
-    desc_hits = {
-        w
-        for w in desc
-        if w not in GENERIC_DESC_WORDS
-        and w[:STEM] not in generic
-        and not _hit(w, strong)
-        and _hit(w, prompt_groups)
-    }
-    return NAME_WEIGHT * name_hits + DESC_WEIGHT * min(len(desc_hits), MAX_DESC_HITS)
+
+def _says_trigger(prompt: Prompt, skill: Skill) -> bool:
+    """True if the prompt has every word of a phrase quoted in the description."""
+    for phrase in QUOTED.findall(skill.description):
+        found = words(phrase)
+        if (
+            len(found) > 1
+            and all(_hit(w, prompt.stems) for w in found)
+            and not all(_hit(w, EVERYDAY) for w in found)
+        ):
+            return True
+    return False
+
+
+def score(prompt: Prompt, skill: Skill, generic: frozenset[str] = frozenset()) -> int:
+    """How well the skill fits the prompt; 0 when it is not enough for a hint."""
+    key, action = _key_words(skill)
+    key_hits = sum(_hit(k, prompt.stems) for k in key)
+    own = _by_stem(key | {action} if action else key)
+    desc_hits = _desc_hits(prompt, skill, own, generic)
+    points = NAME_WEIGHT * key_hits + min(desc_hits, MAX_DESC_HITS)
+    size = len(prompt.words)
+    if size > SHORT_PROMPT_WORDS:
+        # a lone word of a multi-word name (perfil, cuenta) is not the topic of a long prompt
+        enough = key_hits >= min(2, len(key)) and key_hits > 0
+        return points if enough and points >= LONG_THRESHOLD else 0
+    if _says_trigger(prompt, skill):
+        return points + LONG_THRESHOLD
+    acts = action is not None and _hit(action, prompt.all_stems)
+    support = desc_hits + acts
+    if key_hits:
+        return points + acts if points + acts >= SHORT_THRESHOLD else 0
+    enough = support >= MIN_SUPPORT or (support > 1 and support >= MIN_COVERAGE * size)
+    return support if desc_hits and enough else 0
 
 
 def invisible(skill: Skill, cwd: Path) -> bool:
@@ -132,8 +179,8 @@ def invisible(skill: Skill, cwd: Path) -> bool:
 
 
 def best_match(skills: list[Skill], prompt: str, cwd: Path, seen: set[str]) -> Skill | None:
-    prompt_words = words(TAG_BLOCK.sub(" ", prompt))
-    if not prompt_words or len(prompt_words) > MAX_PROMPT_WORDS:
+    asked = Prompt.parse(prompt)
+    if not asked.words or len(asked.words) > MAX_PROMPT_WORDS:
         return None
     generic = generic_stems(skills)
     best: tuple[int, Skill] | None = None
@@ -144,12 +191,11 @@ def best_match(skills: list[Skill], prompt: str, cwd: Path, seen: set[str]) -> S
             or not SAFE_NAME.fullmatch(str(s.name))
             or (s.project and not SAFE_PATH.fullmatch(s.project))
             or not invisible(s, cwd)
-            or not Path(s.path).is_file()
         ):
             continue
-        sc = score(prompt_words, s, generic)
-        if sc >= THRESHOLD and (best is None or sc > best[0]):
-            best = (sc, s)
+        points = score(asked, s, generic)
+        if points > (best[0] if best else 0) and Path(s.path).is_file():
+            best = (points, s)
     return best[1] if best else None
 
 

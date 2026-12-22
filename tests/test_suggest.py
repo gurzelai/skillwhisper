@@ -211,7 +211,10 @@ def test_long_prompt_matching_only_the_description_does_not_suggest(  # type: ig
         "Search verify report decisions deadlines sessions invoices subsidies",
     )
     indexed(home, capsys)
-    prompt = "please verify the report, decisions, deadlines and sessions about subsidies"
+    prompt = (
+        "please verify the report, decisions, deadlines and sessions about subsidies, then tell "
+        "marta which clients called, whether the printer arrived and what the lawyer answered"
+    )
     assert hook(monkeypatch, capsys, home, prompt=prompt) == {}
 
 
@@ -240,7 +243,7 @@ def test_leading_action_word_alone_never_matches(bikes, home, capsys, monkeypatc
     """'analiza' / 'analisis' / 'prepara' fit every skill of that kind, not this one."""
     for p in [
         "haz un analisis de este coche de segunda mano",
-        "prepara una oferta de segunda mano",
+        "prepara una paella para el domingo",
     ]:
         assert hook(monkeypatch, capsys, home, p) == {}
 
@@ -268,15 +271,19 @@ def test_tagged_blocks_in_the_prompt_are_ignored(bikes, home, capsys, monkeypatc
     assert hook(monkeypatch, capsys, home, wrapped) == {}
 
 
+PROFILE = "Audita un perfil de Instagram, bio, engagement, publicaciones, hashtags"
+
+
 def test_lone_word_of_a_multi_word_name_is_not_enough(home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
-    make(
-        home / "projects/social/.claude/skills",
-        "analizar-perfil-instagram",
-        "Audita un perfil de Instagram, bio, engagement, publicaciones, hashtags",
-    )
+    make(home / "projects/social/.claude/skills", "analizar-perfil-instagram", PROFILE)
     indexed(home, capsys)
-    p = "revisa mi perfil de riesgo, bio, engagement, publicaciones, hashtags"
-    assert hook(monkeypatch, capsys, home, p) == {}
+    lone = "revisa mi perfil de riesgo"
+    long = (
+        "revisa mi perfil de riesgo en el banco, la bio de la web, el engagement del equipo y las "
+        "publicaciones del blog, llama al gestor, confirma la cita y manda el recibo firmado"
+    )
+    for p in [lone, long]:
+        assert hook(monkeypatch, capsys, home, p) == {}
     out = hook(monkeypatch, capsys, home, "audita mi perfil de instagram", session="s2")
     assert '"analizar-perfil-instagram"' in out["systemMessage"]
 
@@ -285,3 +292,50 @@ def test_common_name_words_do_not_identify_a_skill(home, capsys, monkeypatch):  
     make(home / "projects/social/.claude/skills", "nueva-cuenta-oposicion", "Prepara una cuenta")
     indexed(home, capsys)
     assert hook(monkeypatch, capsys, home, "abre una nueva cuenta en el banco") == {}
+
+
+@pytest.fixture
+def pottery(home, capsys):  # type: ignore[no-untyped-def]
+    make(
+        home / "projects/kiln/.claude/skills",
+        "review-glaze",
+        "Check a pottery glaze before firing, search the cone, searching and searched tests, "
+        'day and week, crawling. Use when the user says "is it ready for the kiln"',
+    )
+    make(home / "projects/kiln/.claude/skills", "vase-photo", "Shoot ceramics on white paper")
+    indexed(home, capsys)
+
+
+@pytest.mark.parametrize(
+    ("prompt", "skill"),
+    [
+        ("the glaze is crawling", "review-glaze"),  # one name word with support
+        ("take photos of these vases", "vase-photo"),  # plurals of short words
+        ("review the pottery cup", "review-glaze"),  # the action with a description word
+        ("ready for the kiln?", "review-glaze"),  # every word of a quoted trigger phrase
+        ("pottery cone crawling", "review-glaze"),  # description words that fill the prompt
+    ],
+)
+def test_short_prompt_hints(pottery, home, capsys, monkeypatch, prompt, skill):  # type: ignore[no-untyped-def]
+    assert f'"{skill}"' in hook(monkeypatch, capsys, home, prompt)["systemMessage"]
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "glaze",  # a name word with nothing else
+        "review the day and the week",  # the action with everyday words
+        "search, searching, searched",  # forms of one word are one match
+        "is it ready?",  # half of a trigger phrase
+        "the cone of the ice cream machine is broken, call support tomorrow morning",
+    ],
+)
+def test_short_prompt_without_enough_support(pottery, home, capsys, monkeypatch, prompt):  # type: ignore[no-untyped-def]
+    assert hook(monkeypatch, capsys, home, prompt) == {}
+
+
+def test_long_prompt_needs_more_support(pottery, home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
+    filler = "call marta, book the train, water the lemon tree, renew the passport, pay the plumber"
+    assert hook(monkeypatch, capsys, home, f"the glaze is crawling, {filler}") == {}
+    out = hook(monkeypatch, capsys, home, f"shoot the vases, one photo each, {filler}")
+    assert '"vase-photo"' in out["systemMessage"]

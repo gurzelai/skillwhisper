@@ -4,7 +4,7 @@ import pytest
 from evaluate import TUNE, VALIDATION, evaluate, load_cases
 
 # (precision, recall): just under the measured values; raise them when the matcher improves
-MINIMUM = {TUNE: (0.95, 0.30), VALIDATION: (0.95, 0.44)}
+MINIMUM = {TUNE: (0.93, 0.71), VALIDATION: (0.90, 0.72)}
 
 
 @pytest.mark.parametrize("split", [TUNE, VALIDATION])

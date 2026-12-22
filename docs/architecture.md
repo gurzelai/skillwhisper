@@ -45,7 +45,31 @@ Binds to `127.0.0.1`. It checks the `Host` and `Origin` headers and requires a p
 ## Hooks
 
 - `SessionStart` refreshes the index. The hook is `async`, so it never delays the session; the first prompt may still use the previous index.
-- `UserPromptSubmit` scores the prompt against skill names, descriptions and tags with plain keyword matching (no LLM, no network; it needs a match on the name or a tag, never on the leading action word of the name, and common words such as "error" or "test" never count as description matches; long prompts and `<tag>` blocks are ignored) and suggests at most one skill that Claude cannot already see, once per session. It never blocks: failures are logged to `~/.claude/skillwhisper/errors.log` and the hook exits cleanly. Set `SKILLWHISPER_SUGGEST=0` to turn it off.
+- `UserPromptSubmit` scores the prompt against skill names, descriptions and tags with plain keyword matching (no LLM, no network; see [Matching](#matching)) and suggests at most one skill that Claude cannot already see, once per session. It never blocks: failures are logged to `~/.claude/skillwhisper/errors.log` and the hook exits cleanly. Set `SKILLWHISPER_SUGGEST=0` to turn it off.
+
+### Matching
+
+Every skill gets points from its own words, compared by stem so that plurals and verb forms match:
+
+| Evidence | Points |
+|---|---|
+| A word of the name or a tag | 3 |
+| A description word, unless it is an everyday word or appears in 5 or more skills | 1, up to 3 |
+| The leading action of the name (`find-`, `analizar-`), in short prompts | 1 |
+| A whole phrase that the description quotes ("settle up"), in short prompts | enough on its own |
+
+A short prompt (up to 12 meaningful words) needs 4 points. Without a name word it needs three supporting words, or two that make up 40% of the prompt. A longer prompt mentions many things in passing, so it needs 6 points and, when the name has several words, two of them. Text inside `<tag>` blocks is ignored and prompts of more than 80 words never get a hint.
+
+### Evaluation
+
+`evals/` holds invented skills and labelled prompts in English and Spanish: direct requests, paraphrases, dictated messages, requests in the other language and many prompts that deserve no hint. The skills of `tune.yaml` and `validation.yaml` do not overlap, so the second file measures how the rules work on skills they were not adjusted for.
+
+| | Precision | Recall |
+|---|---|---|
+| 1.0.1, validation | 97.6% | 45.6% |
+| 1.1.0, validation | 91.7% | 73.3% |
+
+Most of what is still missed is written in a different language from the skill (2 of 16 found), which keyword matching cannot solve. `tests/test_evals.py` fails if the numbers drop.
 
 `install` and `uninstall` back up `~/.claude/settings.json` first and only add or remove their own entries.
 
@@ -56,7 +80,7 @@ Binds to `127.0.0.1`. It checks the `Host` and `Origin` headers and requires a p
 | `scanner.py` | Find and parse `SKILL.md` files, read and write the index |
 | `store.py` | Load, refresh and search the index |
 | `tags.py` | Validate tags and edit the frontmatter |
-| `suggest.py` | The prompt hook |
+| `suggest.py`, `wordlists.py` | The prompt hook and the words it ignores |
 | `dashboard.py`, `static/index.html` | Local web UI |
 | `install.py` | Hooks and bundled skill |
 | `cli.py` | Commands |
