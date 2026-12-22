@@ -62,7 +62,7 @@ A short prompt (up to 12 meaningful words) needs 4 points. Without a name word i
 
 ### Evaluation
 
-`evals/` holds invented skills and labelled prompts in English and Spanish: direct requests, paraphrases, dictated messages, requests in the other language and many prompts that deserve no hint. The skills of `tune.yaml` and `validation.yaml` do not overlap, so the second file measures how the rules work on skills they were not adjusted for.
+`evals/` holds invented skills and labelled prompts in English and Spanish: direct requests, paraphrases, dictated messages, requests in the other language and many prompts that deserve no hint. The skills of `tune.yaml` and `validation.yaml` do not overlap, so the second file shows how the rules work on skills whose misses nobody looked at. It is still used to decide which changes to keep, so read its figures as a comparison between versions, not as an estimate for your own skills.
 
 | | Precision | Recall |
 |---|---|---|

@@ -15,6 +15,7 @@ from pathlib import Path
 
 from skillwhisper.scanner import Skill, index_path, read_index
 from skillwhisper.suggest import best_match
+from skillwhisper.text import clean
 
 PREVIEW = 160
 CHUNK = 100
@@ -33,10 +34,12 @@ def prompts(home: Path) -> Iterator[tuple[str, Path]]:
                     continue  # a session still being written may end in half a line
                 if entry.get("type") != "user" or entry.get("isMeta") or entry.get("isSidechain"):
                     continue
-                content = entry["message"]["content"]
+                content = (entry.get("message") or {}).get("content")
                 if isinstance(content, list):
-                    content = " ".join(c.get("text", "") for c in content if c["type"] == "text")
-                if content.strip():
+                    content = " ".join(
+                        c.get("text") or "" for c in content if c.get("type") == "text"
+                    )
+                if isinstance(content, str) and content.strip():
                     yield content, Path(entry.get("cwd") or "/")
 
 
@@ -50,7 +53,10 @@ def main() -> None:
     parser.add_argument("--show", action="store_true", help="print each prompt that gets a hint")
     args = parser.parse_args()
     home = Path.home()
-    skills = read_index(index_path(home))
+    try:
+        skills = read_index(index_path(home))
+    except (FileNotFoundError, ValueError) as exc:
+        parser.error(f"no usable index, run `skillwhisper scan` first ({exc})")
     found = list(prompts(home))
     with Pool() as pool:
         names = pool.map(partial(hint, skills), found, chunksize=CHUNK)
@@ -58,7 +64,7 @@ def main() -> None:
     if args.show:
         for name, (prompt, cwd) in zip(names, found, strict=True):
             if name:
-                print(f"{name} | {cwd.name} | {' '.join(prompt.split())[:PREVIEW]}")
+                print(clean(f"{name} | {cwd.name} | {' '.join(prompt.split())[:PREVIEW]}"))
     print(f"{hints.total()} hints in {len(found)} prompts")
     for name, n in hints.most_common():
         print(f"  {n:>4}  {name}")

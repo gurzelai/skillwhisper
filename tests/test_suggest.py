@@ -9,6 +9,8 @@ from plugins import install_plugin
 from test_cli import make
 
 from skillwhisper.cli import main
+from skillwhisper.scanner import Skill
+from skillwhisper.suggest import Prompt, _read_description, _without_tag_blocks, score
 
 PROMPT = "help me generate an invoice for a client"
 
@@ -339,3 +341,56 @@ def test_long_prompt_needs_more_support(pottery, home, capsys, monkeypatch):  # 
     assert hook(monkeypatch, capsys, home, f"the glaze is crawling, {filler}") == {}
     out = hook(monkeypatch, capsys, home, f"shoot the vases, one photo each, {filler}")
     assert '"vase-photo"' in out["systemMessage"]
+
+
+def skill_with(description: str, name: str = "zeta", tags: list[str] | None = None) -> Skill:
+    return Skill(
+        "0", name, description, tags or [], "project", "/p", "/p/SKILL.md", "", "", True, []
+    )
+
+
+def points(prompt: str, skill: Skill) -> int:
+    return score(Prompt.parse(prompt), skill)
+
+
+def test_short_quotes_do_not_shift_the_pairs() -> None:
+    skill = skill_with('Reads "CI" logs of the pottery kiln, then say "fire the kiln".')
+    assert _read_description(skill.description)[1] == ["CI", "fire the kiln"]
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        'Never use it when the user says "deploy to production".',
+        'Not for "roll back" or "deploy to production".',
+        "Don't use for “deploy to production”.",
+        "No usar con «deploy to production».",
+    ],
+)
+def test_phrases_of_a_negated_sentence_are_not_triggers(description: str) -> None:
+    assert _read_description(description)[1] == []
+    assert points("deploy to production", skill_with(description)) == 0
+
+
+def test_a_negated_sentence_does_not_silence_the_next_one() -> None:
+    description = 'Do not use for drafts. Use when I say "no more edits" or "settle up".'
+    assert _read_description(description)[1] == ["no more edits", "settle up"]
+
+
+@pytest.mark.parametrize("tag", ["datos", "resumenes", "reports"])
+def test_plural_generic_tags_do_not_identify_a_skill(tag: str) -> None:
+    assert points(f"ventas {tag}", skill_with("Something else", tags=[tag])) == 0
+
+
+def test_tag_blocks_are_removed_up_to_their_first_close() -> None:
+    text = 'a <x k="1">b <y>c</y></x> d <br> e <x>f</x> g </y> <x>h'
+    assert _without_tag_blocks(text).split() == ["a", "d", "<br>", "e", "g", "</y>", "<x>h"]
+
+
+@pytest.mark.parametrize("piece", ["<br>", "<a>", "<a", "</a>", "<a></a>", "<a b=", '"', "“"])
+def test_huge_pasted_markup_is_fast(piece: str) -> None:
+    text = piece * 50_000
+    start = time.perf_counter()
+    Prompt.parse(text)
+    _read_description(text)
+    assert time.perf_counter() - start < 1

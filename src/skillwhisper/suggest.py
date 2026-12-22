@@ -8,6 +8,7 @@ import re
 import shlex
 import time
 import traceback
+from bisect import bisect_left
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -37,8 +38,12 @@ SHORT_THRESHOLD, LONG_THRESHOLD = 4, 6
 MIN_SUPPORT = 3
 MIN_COVERAGE = 0.4
 GENERIC_DESC_SKILLS = 5  # a description word found in this many skills identifies none of them
-TAG_BLOCK = re.compile(r"<([a-z][\w-]*)\b[^>]*>.*?</\1>", re.DOTALL)  # <system-reminder>, pastes
-QUOTED = re.compile(r'["“«]([^"“”«»]{3,80})["”»]')  # trigger phrases: Use when I say "settle up"
+OPEN_TAG = re.compile(r"<([a-z][\w-]*)\b[^<>]*>")
+CLOSE_TAG = re.compile(r"</([a-z][\w-]*)>")
+# trigger phrases: Use when I say "settle up"
+QUOTED = re.compile(r'"([^"]*)"|“([^“”]*)”|«([^«»]*)»')
+SENTENCE_END = re.compile(r"[.;:!?\n]")
+NEGATION = re.compile(r"\b(?:not|never|no|nunca|unless|except|salvo|excepto)\b|n't\b")
 SPANISH_INFINITIVE = re.compile(r"[a-z]{3,}(?:ar|er|ir)")  # analizar, preparar, buscar...
 STEM = 5  # words are compared only when their first 5 letters match...
 PREFIX_SHARE = 0.6  # ...and their shared start covers 60% of the longer word
@@ -82,6 +87,42 @@ def _hit(word: str, groups: Stems) -> bool:
 
 
 EVERYDAY = _by_stem(map(_singular, EVERYDAY_WORDS))
+GENERIC_NAMES = GENERIC_NAME_WORDS | frozenset(map(_singular, GENERIC_NAME_WORDS))
+
+
+def _without_tag_blocks(text: str) -> str:
+    """Drop <system-reminder>...</system-reminder> and pasted markup.
+
+    One pass over the text: a regex with a back-reference takes seconds on pasted HTML with
+    thousands of tags that never close."""
+    closes: dict[str, list[tuple[int, int]]] = {}
+    for m in CLOSE_TAG.finditer(text):
+        closes.setdefault(m[1], []).append(m.span())
+    kept, pos = [], 0
+    for m in OPEN_TAG.finditer(text):
+        ends = closes.get(m[1], [])
+        i = bisect_left(ends, (m.end(), 0))
+        if m.start() >= pos and i < len(ends):
+            kept.append(text[pos : m.start()])
+            pos = ends[i][1]
+    return " ".join([*kept, text[pos:]])
+
+
+def _read_description(description: str) -> tuple[str, list[str]]:
+    """The description and the phrases it quotes, both without the quotes of a sentence that
+    says when not to use the skill."""
+    kept: list[str] = []
+    phrases: list[str] = []
+    before, pos = "", 0  # before: the current sentence so far, without its quotes
+    for m in QUOTED.finditer(description):
+        text = description[pos : m.start()]
+        before = SENTENCE_END.split(before + text)[-1]
+        kept.append(text)
+        pos = m.end()
+        if not NEGATION.search(before.lower()):
+            phrases.append(m[1] or m[2] or m[3] or "")
+            kept.append(phrases[-1])
+    return " ".join([*kept, description[pos:]]), phrases
 
 
 @dataclass(frozen=True)
@@ -92,7 +133,7 @@ class Prompt:
 
     @classmethod
     def parse(cls, text: str) -> Prompt:
-        text = TAG_BLOCK.sub(" ", text)
+        text = _without_tag_blocks(text)
         found = words(text)
         return cls(found, _by_stem(found), _by_stem(map(_singular, _tokens(text))))
 
@@ -106,8 +147,8 @@ def _key_words(skill: Skill) -> tuple[set[str], str | None]:
     action = None
     if len(parts) > 1 and (SPANISH_INFINITIVE.fullmatch(parts[0]) or parts[0] in ACTION_WORDS):
         action, parts = _singular(parts[0]), parts[1:]
-    name = {_singular(w) for w in parts if len(w) >= MIN_WORD and w not in GENERIC_NAME_WORDS}
-    tags = {w for w in words(" ".join(skill.tags)) if w not in GENERIC_NAME_WORDS}
+    name = {_singular(w) for w in parts if len(w) >= MIN_WORD and w not in GENERIC_NAMES}
+    tags = {w for w in words(" ".join(skill.tags)) if w not in GENERIC_NAMES}
     return name | tags, action
 
 
@@ -119,13 +160,13 @@ def generic_stems(skills: list[Skill]) -> frozenset[str]:
     return frozenset(stem for stem, n in count.items() if n >= GENERIC_DESC_SKILLS)
 
 
-def _desc_hits(prompt: Prompt, skill: Skill, own: Stems, generic: frozenset[str]) -> int:
+def _desc_hits(prompt: Prompt, description: str, own: Stems, generic: frozenset[str]) -> int:
     """Description words found in the prompt. Forms of one word (search, searching) count once,
     and words already in the name do not count again."""
     return len(
         {
             w[:STEM]
-            for w in words(skill.description)
+            for w in words(description)
             if _hit(w, prompt.stems)
             and w[:STEM] not in generic
             and not w.isdigit()
@@ -135,9 +176,9 @@ def _desc_hits(prompt: Prompt, skill: Skill, own: Stems, generic: frozenset[str]
     )
 
 
-def _says_trigger(prompt: Prompt, skill: Skill) -> bool:
+def _says_trigger(prompt: Prompt, phrases: list[str]) -> bool:
     """True if the prompt has every word of a phrase quoted in the description."""
-    for phrase in QUOTED.findall(skill.description):
+    for phrase in phrases:
         found = words(phrase)
         if (
             len(found) > 1
@@ -153,14 +194,15 @@ def score(prompt: Prompt, skill: Skill, generic: frozenset[str] = frozenset()) -
     key, action = _key_words(skill)
     key_hits = sum(_hit(k, prompt.stems) for k in key)
     own = _by_stem(key | {action} if action else key)
-    desc_hits = _desc_hits(prompt, skill, own, generic)
+    description, phrases = _read_description(skill.description)
+    desc_hits = _desc_hits(prompt, description, own, generic)
     points = NAME_WEIGHT * key_hits + min(desc_hits, MAX_DESC_HITS)
     size = len(prompt.words)
     if size > SHORT_PROMPT_WORDS:
         # a lone word of a multi-word name (perfil, cuenta) is not the topic of a long prompt
         enough = key_hits >= min(2, len(key)) and key_hits > 0
         return points if enough and points >= LONG_THRESHOLD else 0
-    if _says_trigger(prompt, skill):
+    if _says_trigger(prompt, phrases):
         return points + LONG_THRESHOLD
     acts = action is not None and _hit(action, prompt.all_stems)
     support = desc_hits + acts
