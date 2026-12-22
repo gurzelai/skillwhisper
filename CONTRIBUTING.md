@@ -13,7 +13,7 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 
 ```bash
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
-.venv/bin/mypy src
+.venv/bin/mypy
 .venv/bin/pytest
 ```
 

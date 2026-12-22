@@ -1,0 +1,146 @@
+# Invented skills. `projects` live in other repositories, so the hook may suggest them;
+# `global` ones are always visible to Claude, so it must never do so.
+projects:
+  # --- expected by tune.yaml ---
+  cookbook:
+    scale-recipe: >-
+      Scale a recipe up or down to a number of servings, converting units (cups, grams, ounces)
+      and adjusting oven time and pan size. Use when the user wants to cook for more or fewer people.
+  ops-runbooks:
+    write-postmortem: >-
+      Write a blameless incident postmortem from logs, alerts and chat history: timeline, impact,
+      root cause and action items. Use when the user says "write the postmortem", "document the
+      outage" or "what happened last night".
+  film-club:
+    translate-subtitles: >-
+      Translate .srt subtitle files between languages, keeping timing, line length and reading
+      speed. Use it for movie or course captions.
+    sync-subtitles: >-
+      Fix subtitles that are out of sync with the video: shift, stretch or split an .srt file
+      until the timing matches the audio.
+  language-lab:
+    flashcard-maker: >-
+      Turn vocabulary lists, articles or lecture notes into Anki flashcards, with example
+      sentences and pronunciation. Use when the user says "make cards from this" or wants to
+      memorize new words.
+  design-system:
+    accessibility-audit: >-
+      Audit a web page against WCAG 2.2: contrast, keyboard navigation, focus order, alt text and
+      ARIA roles, with a prioritized list of fixes.
+  vegetable-garden:
+    seed-planner: >-
+      Plan what to sow and transplant each month in a vegetable garden, by climate zone and bed
+      size, with crop rotation and companion plants.
+  maker-shop:
+    quote-3d-print: >-
+      Estimate the price of a 3D printing order from an STL file: filament, machine hours, failed
+      prints and margin. Use when a customer asks how much a part costs.
+  gestion-pisos:
+    revisar-contrato-alquiler: >-
+      Revisa un contrato de alquiler de vivienda y señala cláusulas abusivas, fianza, duración,
+      gastos y actualización de la renta. Úsala cuando el usuario pase un contrato de
+      arrendamiento o pregunte "¿puedo firmar esto?".
+    redactar-anuncio-piso: >-
+      Escribe el anuncio de un piso para venderlo o alquilarlo: título, descripción, puntos
+      fuertes y orden de las fotos, adaptado a cada portal inmobiliario.
+  cocina-familiar:
+    crear-menu-semanal: >-
+      Prepara el menú de la semana para la familia con lista de la compra, temporada, alergias y
+      sobras. Úsala cuando el usuario diga "qué cenamos esta semana" o "hazme el menú".
+  consumo-hogar:
+    comparar-tarifas-luz: >-
+      Compara tarifas de electricidad a partir de una factura de la luz: potencia contratada,
+      consumo por tramos y ahorro anual con cada comercializadora.
+  academia:
+    generar-examen: >-
+      Genera exámenes tipo test o de desarrollo a partir de los apuntes de un tema, con plantilla
+      de corrección. Usar cuando pida «un examen de…», «preguntas del tema 3» o un simulacro.
+  estudio-sonido:
+    notas-podcast: >-
+      Saca las notas de un episodio de podcast a partir de la transcripción: resumen, capítulos
+      con minutos, enlaces citados y frases para redes.
+  historia-familiar:
+    arbol-genealogico: >-
+      Investiga antepasados en registros parroquiales, censos y archivos, y actualiza el árbol
+      genealógico en GEDCOM con la fuente de cada dato.
+  tienda-artesana:
+    responder-resenas: >-
+      Responde reseñas de clientes en Google y otros sitios con tono cercano, agradeciendo las
+      buenas y ofreciendo solución en las malas.
+  # --- expected by validation.yaml ---
+  travel-notes:
+    plan-itinerary: >-
+      Plan a day-by-day trip itinerary with transport, opening hours, walking distances and a
+      budget. Use when the user is travelling somewhere and asks what to see.
+  mobile-app:
+    write-release-notes: >-
+      Write release notes for the app stores from merged pull requests: what changed, in plain
+      words, under the character limit. Use when the user says "we are shipping a version".
+  warehouse-api:
+    migrate-database: >-
+      Write and rehearse a zero-downtime PostgreSQL schema migration: expand, backfill, switch
+      and contract, with a rollback for each step.
+  city-museum:
+    label-exhibit: >-
+      Write wall labels for museum exhibits: 60 words, reading level for a general audience, with
+      date, material, origin and inventory number.
+  yarn-shop:
+    knitting-pattern: >-
+      Write or resize a knitting pattern: gauge, stitch counts for each size, yarn needed and
+      shaping instructions. Use when the user mentions a sweater, a scarf or needles.
+  ux-research:
+    survey-insights: >-
+      Analyze survey responses: clean the export, group open answers into themes, cross them by
+      segment and write the key insights with quotes.
+  flat-share:
+    split-expenses: >-
+      Split shared expenses between flatmates from receipts or a bank export and work out who
+      owes whom. Use when the user says "settle up" or "who paid what".
+  photo-archive:
+    rename-photos: >-
+      Rename and sort photos into folders by date, camera and place using EXIF metadata, and
+      find duplicates. Use when the user has a messy camera roll.
+  reformas:
+    calcular-presupuesto-reforma: >-
+      Calcula el presupuesto de una reforma de baño o cocina por partidas: demolición,
+      fontanería, alicatado, electricidad y mano de obra, con margen e IVA.
+  comunidad-vecinos:
+    redactar-acta-reunion: >-
+      Redacta el acta de una reunión a partir de notas o de la grabación: asistentes, orden del
+      día, acuerdos, votaciones y tareas con responsable.
+    convocar-junta-vecinos: >-
+      Prepara la convocatoria de la junta de propietarios: orden del día, primera y segunda
+      convocatoria, plazos legales y modelo de delegación de voto.
+  estudio-yoga:
+    preparar-clase-yoga: >-
+      Diseña una clase de yoga por nivel y duración: calentamiento, secuencia de posturas,
+      respiración y relajación final. Úsala cuando diga "prepárame la sesión del martes".
+  plantas-interior:
+    diagnosticar-planta: >-
+      Diagnostica qué le pasa a una planta de interior a partir de una foto o de los síntomas:
+      hojas amarillas, manchas, plagas o exceso de riego, y propone tratamiento.
+  bodega:
+    ficha-cata-vino: >-
+      Rellena la ficha de cata de un vino: vista, nariz, boca, añada, bodega, puntuación y
+      maridaje. Usar cuando el usuario describa un vino que ha probado.
+  club-atletismo:
+    plan-maraton: >-
+      Crea un plan de entrenamiento para maratón o media maratón por semanas, con ritmos,
+      series, tiradas largas y descarga antes de la carrera.
+  colmenar:
+    control-colmenas: >-
+      Lleva el cuaderno de las colmenas: revisiones, reina, cría, tratamientos de varroa y
+      cosecha de miel. Úsala cuando el usuario vuelva de revisar las abejas.
+global:
+  commit-helper: Write a conventional commit message from the staged changes and check the diff.
+  pull-request-review: Review a pull request for bugs, security and style, and list the changes to make.
+  unit-test-writer: Write unit tests for a function or class, with edge cases, mocks and fixtures.
+  docker-setup: Set up Docker and Docker Compose for a project, with health checks and volumes.
+  sql-optimizer: Find slow SQL queries, read the query plan and propose indexes for each table.
+  api-docs: Generate API documentation from the code, with a request and response example for each endpoint.
+  meeting-summary: Summarize a meeting transcript into decisions and next steps for the team.
+  chart-builder: Build a chart from a CSV file and pick the right type for the data.
+  email-drafts: Draft emails in the tone of the user, from a list of points.
+  revisar-ortografia: Revisa la ortografía y el estilo de un texto en español sin cambiar el contenido.
+  resumir-documento: Resume un documento largo en puntos, con las fechas y los datos importantes.
+  organizar-tareas: Organiza la lista de tareas de la semana por prioridad y fecha límite.
