@@ -3,4 +3,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      actions: # one pull request (and one branch) for all of them
+        patterns: ["*"]
