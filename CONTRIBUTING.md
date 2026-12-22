@@ -17,7 +17,7 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/pytest
 ```
 
-CI runs the same checks on Linux and macOS, Python 3.10 to 3.13.
+CI runs the same checks on Linux and macOS, Python 3.10 to 3.14.
 
 ## Rules of the project
 

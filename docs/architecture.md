@@ -16,9 +16,11 @@ disk ──▶ scanner ──▶ index.json ──┬──▶ CLI
 | Global | `~/.claude/skills/*/SKILL.md` | yes |
 | Project | `<project>/.claude/skills/*/SKILL.md`, for projects listed in `~/.claude.json`, common roots and `--root` | yes |
 | claude.ai | `~/.claude/skills/synced/**/SKILL.md` | no, sync overwrites it |
-| Plugin | `~/.claude/plugins/marketplaces/**/SKILL.md` | no, updates overwrite it |
+| Plugin | `<installPath>/skills/*/SKILL.md` (or only the skills its marketplace entry declares) for each entry of `~/.claude/plugins/installed_plugins.json`, and `~/.claude/plugins/synced/*/*/skills/*/SKILL.md` | no, updates overwrite it |
 
-Ignored: `.trash`, git and Claude Code worktrees, `node_modules`, `.venv`, `plugins/cache` (duplicates) and symlinked directories, except direct entries of `~/.claude/skills`, where promoted skills live.
+Ignored: `.trash`, git and Claude Code worktrees, `node_modules`, `.venv` and symlinked directories, except direct entries of `~/.claude/skills`, where promoted skills live. `plugins/marketplaces` is never read: it holds the whole catalog of each marketplace, mostly plugins the user has not installed. Plugins switched off in `settings.json` are listed as disabled.
+
+A global skill counts as installed from elsewhere, not made by you, when it has a `metadata.origin`, appears in the `npx skills` lock file or was saved in the same minute as two others. The last rule does not apply to project skills, because cloning a repository writes them all at once.
 
 ## Index
 
@@ -42,10 +44,22 @@ Binds to `127.0.0.1`. It checks the `Host` and `Origin` headers and requires a p
 
 ## Hooks
 
-- `SessionStart` refreshes the index.
+- `SessionStart` refreshes the index. The hook is `async`, so it never delays the session; the first prompt may still use the previous index.
 - `UserPromptSubmit` scores the prompt against skill names, descriptions and tags with plain keyword matching (no LLM, no network; it needs a match on the name or a tag, never on the leading action word of the name, and common words such as "error" or "test" never count as description matches; long prompts and `<tag>` blocks are ignored) and suggests at most one skill that Claude cannot already see, once per session. It never blocks: failures are logged to `~/.claude/skillwhisper/errors.log` and the hook exits cleanly. Set `SKILLWHISPER_SUGGEST=0` to turn it off.
 
 `install` and `uninstall` back up `~/.claude/settings.json` first and only add or remove their own entries.
+
+## Code map
+
+| Module | Role |
+|---|---|
+| `scanner.py` | Find and parse `SKILL.md` files, read and write the index |
+| `store.py` | Load, refresh and search the index |
+| `tags.py` | Validate tags and edit the frontmatter |
+| `suggest.py` | The prompt hook |
+| `dashboard.py`, `static/index.html` | Local web UI |
+| `install.py` | Hooks and bundled skill |
+| `cli.py` | Commands |
 
 ## Failure model
 
