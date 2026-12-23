@@ -1,4 +1,4 @@
-"""Command line interface: scan, list, search, tags, tag, untag, dashboard, install, promote."""
+"""Command line interface: the commands of `skillwhisper`, from scan to install."""
 
 from __future__ import annotations
 
@@ -115,6 +115,28 @@ def cmd_search(args: argparse.Namespace, home: Path) -> int:
     return 0
 
 
+def cmd_similar(args: argparse.Namespace, home: Path) -> int:
+    from skillwhisper import similar  # lazy: keeps the prompt hook fast
+
+    findings = similar.find_similar(load(home))
+    if args.json:
+        print(json.dumps([asdict(f) for f in findings], indent=2))
+        return 0
+    if not findings:
+        print("no repeated or similar skills found")
+    for f in findings:
+        alike = f"descriptions {f.alike:.0%} alike"
+        title = {
+            similar.COPY: "same content",
+            similar.SAME_NAME: f"same name, different content ({alike})",
+            similar.SIMILAR: alike,
+        }[f.kind]
+        print(clean(f"{' / '.join(dict.fromkeys(s.name for s in f.skills))}: {title}"))
+        for s in f.skills:
+            print(clean(f"  {s.id}  {s.source}  {origin(s)}  {s.path}"))
+    return 0
+
+
 def cmd_tags(args: argparse.Namespace, home: Path) -> int:
     counts = Counter(t for s in load(home) for t in s.tags)
     for tag, n in sorted(counts.items(), key=lambda x: (-x[1], x[0])):
@@ -212,6 +234,8 @@ def build_parser() -> argparse.ArgumentParser:
     se = sub.add_parser("search", help="find skills containing every word, in any order")
     se.add_argument("text", nargs="+")
     se.add_argument("--json", action="store_true", help="print full records as JSON")
+    si = sub.add_parser("similar", help="report copied or very similar skills (read-only)")
+    si.add_argument("--json", action="store_true", help="print the findings as JSON")
     sub.add_parser("tags", help="list tags with counts")
     dash = sub.add_parser("dashboard", help="open the local web dashboard")
     dash.add_argument("--port", type=port_number, default=DEFAULT_PORT)
@@ -230,6 +254,7 @@ def main(argv: list[str] | None = None) -> int:
         "scan": cmd_scan,
         "list": cmd_list,
         "search": cmd_search,
+        "similar": cmd_similar,
         "tags": cmd_tags,
         "dashboard": cmd_dashboard,
         "install": cmd_install,

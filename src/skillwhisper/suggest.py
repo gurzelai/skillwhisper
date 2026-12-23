@@ -70,7 +70,7 @@ def words(text: str) -> set[str]:
     return {_singular(w) for w in _tokens(text) if w not in STOPWORDS}
 
 
-def _by_stem(found: Iterable[str]) -> Stems:
+def by_stem(found: Iterable[str]) -> Stems:
     groups: Stems = {}
     for w in found:
         groups.setdefault(w[:STEM], set()).add(w)
@@ -82,11 +82,11 @@ def _close(a: str, b: str) -> bool:
     return len(os.path.commonprefix([a, b])) >= PREFIX_SHARE * max(len(a), len(b))
 
 
-def _hit(word: str, groups: Stems) -> bool:
+def hit(word: str, groups: Stems) -> bool:
     return any(_close(word, w) for w in groups.get(word[:STEM], ()))
 
 
-EVERYDAY = _by_stem(map(_singular, EVERYDAY_WORDS))
+EVERYDAY = by_stem(map(_singular, EVERYDAY_WORDS))
 GENERIC_NAMES = GENERIC_NAME_WORDS | frozenset(map(_singular, GENERIC_NAME_WORDS))
 
 
@@ -135,7 +135,7 @@ class Prompt:
     def parse(cls, text: str) -> Prompt:
         text = _without_tag_blocks(text)
         found = words(text)
-        return cls(found, _by_stem(found), _by_stem(map(_singular, _tokens(text))))
+        return cls(found, by_stem(found), by_stem(map(_singular, _tokens(text))))
 
 
 def _key_words(skill: Skill) -> tuple[set[str], str | None]:
@@ -167,11 +167,11 @@ def _desc_hits(prompt: Prompt, description: str, own: Stems, generic: frozenset[
         {
             w[:STEM]
             for w in words(description)
-            if _hit(w, prompt.stems)
+            if hit(w, prompt.stems)
             and w[:STEM] not in generic
             and not w.isdigit()
-            and not _hit(w, EVERYDAY)
-            and not _hit(w, own)
+            and not hit(w, EVERYDAY)
+            and not hit(w, own)
         }
     )
 
@@ -182,8 +182,8 @@ def _says_trigger(prompt: Prompt, phrases: list[str]) -> bool:
         found = words(phrase)
         if (
             len(found) > 1
-            and all(_hit(w, prompt.stems) for w in found)
-            and not all(_hit(w, EVERYDAY) for w in found)
+            and all(hit(w, prompt.stems) for w in found)
+            and not all(hit(w, EVERYDAY) for w in found)
         ):
             return True
     return False
@@ -192,8 +192,8 @@ def _says_trigger(prompt: Prompt, phrases: list[str]) -> bool:
 def score(prompt: Prompt, skill: Skill, generic: frozenset[str] = frozenset()) -> int:
     """How well the skill fits the prompt; 0 when it is not enough for a hint."""
     key, action = _key_words(skill)
-    key_hits = sum(_hit(k, prompt.stems) for k in key)
-    own = _by_stem(key | {action} if action else key)
+    key_hits = sum(hit(k, prompt.stems) for k in key)
+    own = by_stem(key | {action} if action else key)
     description, phrases = _read_description(skill.description)
     desc_hits = _desc_hits(prompt, description, own, generic)
     points = NAME_WEIGHT * key_hits + min(desc_hits, MAX_DESC_HITS)
@@ -204,7 +204,7 @@ def score(prompt: Prompt, skill: Skill, generic: frozenset[str] = frozenset()) -
         return points if enough and points >= LONG_THRESHOLD else 0
     if _says_trigger(prompt, phrases):
         return points + LONG_THRESHOLD
-    acts = action is not None and _hit(action, prompt.all_stems)
+    acts = action is not None and hit(action, prompt.all_stems)
     support = desc_hits + acts
     if key_hits:
         return points + acts if points + acts >= SHORT_THRESHOLD else 0
