@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-23)
 
 - Fixed: plugin skills came from the whole marketplace catalog, so skills of plugins you never installed were listed as yours. Only installed plugins are scanned now, and the plugin name is shown, with `(disabled)` when it is switched off.
 - Fixed: `search` with several words only matched the exact phrase. Now every word must appear, in any order, in the CLI and in the dashboard.
