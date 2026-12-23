@@ -6,6 +6,9 @@
 - Fixed: `search` with several words only matched the exact phrase. Now every word must appear, in any order, in the CLI and in the dashboard.
 - Fixed: a cloned repository with three or more skills lost its "made by me" mark.
 - Fixed: opening two skills quickly in the dashboard could show the text of the first one.
+- Dashboard redesign: skills are grouped by the place where they work, with a summary of how many Claude cannot see from other projects. Arrow keys move through the list, and it works on narrow windows.
+- Dashboard: the page no longer allows any inline script or style (stricter Content-Security-Policy).
+- New: `scripts/make_demo.py` fills a folder with invented skills, to try Skillwhisper without touching your own.
 - The session hook runs in the background and no longer delays the start of Claude Code. Run `skillwhisper install` again to update an existing installation.
 - `suggest`: finds many more skills in short prompts. On a new evaluation set, recall on held-out skills goes from 46% to 73%, with precision going from 98% to 92%. One name word plus a supporting word is now enough, plurals of short words match, trigger phrases quoted in the description count, and a short prompt can match on the description alone. Long prompts need more evidence than before, and everyday words never count.
 - New: `evals/`, labelled prompts with precision and recall, and a script to replay your own history locally. See CONTRIBUTING.

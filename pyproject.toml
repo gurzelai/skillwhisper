@@ -43,7 +43,7 @@ version = { attr = "skillwhisper.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-skillwhisper = ["static/*.html", "data/skillwhisper/*.md"]
+skillwhisper = ["static/*", "data/skillwhisper/*.md"]
 
 [tool.ruff]
 line-length = 100
@@ -54,8 +54,8 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 
 [tool.mypy]
 strict = true
-files = ["src", "evals"]
+files = ["src", "evals", "scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["evals"]
+pythonpath = ["evals", "scripts"]

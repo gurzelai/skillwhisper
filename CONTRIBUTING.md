@@ -19,6 +19,15 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 
 CI runs the same checks on Linux and macOS, Python 3.10 to 3.14.
 
+## Changing the dashboard
+
+```bash
+.venv/bin/python scripts/make_demo.py /tmp/skillwhisper-demo   # invented skills, one of every case
+SKILLWHISPER_HOME=/tmp/skillwhisper-demo .venv/bin/skillwhisper dashboard
+```
+
+There is no build step: edit `src/skillwhisper/static/` and reload. Check both colour schemes, a narrow window and the keyboard.
+
 ## Changing the prompt hint
 
 ```bash
