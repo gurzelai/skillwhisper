@@ -37,6 +37,13 @@ There is no build step: edit `src/skillwhisper/static/` and reload. Check both c
 
 Adjust the rules with the misses of `evals/tune.yaml` and keep the change only if `evals/validation.yaml` improves too. The misses of the validation file are never printed, so that it stays a fair test. Add only invented prompts: never paste real ones.
 
+## Changing the plugin
+
+```bash
+claude plugin validate . --strict
+claude --plugin-dir .   # a session with the plugin of this folder
+```
+
 ## Rules of the project
 
 - Skills are never moved: the tool only reads them and edits `metadata.tags`.

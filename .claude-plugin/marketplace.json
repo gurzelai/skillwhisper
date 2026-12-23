@@ -1,0 +1,12 @@
+{
+  "name": "gurzelai",
+  "description": "Plugins by gurzelai.",
+  "owner": { "name": "gurzelai", "url": "https://github.com/gurzelai" },
+  "plugins": [
+    {
+      "name": "skillwhisper",
+      "source": "./",
+      "description": "Find, tag and resurface the Claude skills scattered across your machine."
+    }
+  ]
+}

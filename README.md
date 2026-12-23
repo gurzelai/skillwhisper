@@ -33,12 +33,22 @@ Claude Code loads project skills only when a session starts inside that project.
 
 ## Installation
 
+**As a command**, for your terminal and for Claude:
+
 ```bash
 pipx install skillwhisper
 skillwhisper install
 ```
 
 `install` adds the bundled skill to `~/.claude/skills/` and registers two hooks in `~/.claude/settings.json` (a backup is written first). It only touches its own entries. Run it again after upgrading to refresh them.
+
+**As a Claude Code plugin**, only for Claude: the same skill and hooks, and the command for Claude to run ("open the Skillwhisper dashboard"). It needs `python3` 3.10 or later and Claude Code 2.1.275 or later:
+
+```
+/plugin install skillwhisper --marketplace gurzelai/skillwhisper
+```
+
+Choose one. To move from the command to the plugin, run `skillwhisper uninstall` first.
 
 ## Usage
 
