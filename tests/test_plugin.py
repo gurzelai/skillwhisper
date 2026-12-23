@@ -81,6 +81,18 @@ def test_launcher_works_and_ignores_modules_of_the_current_folder(home: Path) ->
     assert "invoice-maker" in launch(cwd, "suggest")
 
 
+def test_launcher_ignores_a_pythonpath_that_includes_the_current_folder(home: Path) -> None:
+    (home / "json.py").write_text("raise SystemExit('ran code from the repository')")
+    done = subprocess.run(
+        [str(LAUNCHER), "--version"],  # through its first line, as Claude Code runs it
+        cwd=home,
+        env={**os.environ, "PYTHONPATH": "."},
+        capture_output=True,
+        text=True,
+    )
+    assert (done.returncode, done.stdout.strip()) == (0, f"skillwhisper {__version__}"), done.stderr
+
+
 @pytest.mark.parametrize(("command", "code"), [("suggest", 0), ("list", "needs Python 3.10")])
 def test_old_python_is_explained_but_never_disturbs_a_prompt(
     monkeypatch: pytest.MonkeyPatch, command: str, code: object
@@ -108,6 +120,7 @@ def test_plugin_hint_steps_aside_when_install_added_the_hook(home: Path) -> None
     ("switches", "refused"),
     [
         ({"skillwhisper@gurzelai": True}, True),
+        ({"skillwhisper@gurzelai": ["1.x"]}, True),
         ({"skillwhisper@gurzelai": False}, False),
         ({"other@gurzelai": True}, False),
         ("broken", False),

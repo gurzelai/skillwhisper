@@ -97,7 +97,9 @@ def plugin_enabled(settings: dict[str, Any]) -> bool:
     """True if the user has Skillwhisper as a Claude Code plugin, which brings its own hooks."""
     switches = settings.get("enabledPlugins")
     return isinstance(switches, dict) and any(
-        on is True and str(key).split("@")[0] == SKILL_NAME for key, on in switches.items()
+        # true, or a list of versions
+        bool(on) and str(key).split("@")[0] == SKILL_NAME
+        for key, on in switches.items()
     )
 
 

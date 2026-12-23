@@ -92,7 +92,7 @@ Most of what is still missed is written in a different language from the skill (
 The repository is also a plugin and the marketplace that lists it (`.claude-plugin/`). `hooks/hooks.json` declares the same two hooks as `install`, and a test keeps them equal.
 
 - **Dependencies.** Claude Code does not install Python packages, so `vendor/` holds an unmodified copy of the pure Python part of PyYAML. Only `bin/skillwhisper` uses it; the package on PyPI does not include it.
-- **Launcher.** `bin/skillwhisper` is a script, not `python -m`, which would import modules from the folder of the session: a cloned repository could then run code through the hook.
+- **Launcher.** `bin/skillwhisper` is a script, not `python -m`, which would import modules from the folder of the session: a cloned repository could then run code through the hook. It runs with `-I`, so `PYTHONPATH` cannot add that folder either.
 - **With `install`.** Claude Code runs a plugin hook and a settings hook even when they are the same. `install` refuses to run while the plugin is enabled, and the plugin gives no hint while `settings.json` has a working hook of ours.
 - **Releases.** `version` in `plugin.json` must match the package, and users get an update only when it changes.
 
