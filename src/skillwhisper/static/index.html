@@ -4,477 +4,69 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skillwhisper</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%234f46e5'/><path d='M14 16h36a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H30l-10 9v-9h-6a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4z' fill='white'/><path d='M20 25h24M20 33h14' stroke='%234f46e5' stroke-width='4' stroke-linecap='round'/></svg>">
-<style>
-:root{--bg:#f6f7f9;--card:#fff;--fg:#1c2024;--mute:#60697a;--line:#dde1e7;--acc:#4f46e5;--accfg:#fff;--chip:#eef0f4;--bad:#b42318;--warn:#fff4e5;
---c-project:#2563eb;--c-global:#16a34a;--c-claudeai:#d97706;--c-plugin:#7c3aed;--tl:90%;--ts:75%;--tfg:28%}
-@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1d2026;--fg:#e8eaee;--mute:#99a2b2;--line:#2e333c;--acc:#8b86ff;--accfg:#14161a;--chip:#2a2e37;--bad:#ff8a80;--warn:#3a2d17;
---c-project:#60a5fa;--c-global:#4ade80;--c-claudeai:#fbbf24;--c-plugin:#a78bfa;--tl:26%;--ts:45%;--tfg:88%}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
-header{position:sticky;top:0;background:var(--bg);padding:12px 16px;border-bottom:1px solid var(--line);z-index:2}
-h1{font-size:18px;margin:0 0 8px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-input,button,select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
-.empty{grid-column:1/-1;padding:32px 16px;text-align:center;color:var(--mute)}
-.rename{display:inline-flex;gap:4px}
-.rename input{width:120px;padding:1px 8px;font-size:13px}
-#msg button{margin-left:8px;padding:0 8px}
-input[type=search]{flex:1;min-width:160px}
-#progress{height:3px;margin-top:8px;border-radius:2px;overflow:hidden;background:var(--line);visibility:hidden}
-#progress.on{visibility:visible}
-#progress i{display:block;height:100%;width:35%;background:var(--acc);border-radius:2px;animation:slide 1s ease-in-out infinite}
-@keyframes slide{0%{margin-left:-35%}100%{margin-left:100%}}
-@media (prefers-reduced-motion:reduce){#progress i{animation:none;width:100%}}
-button:disabled{opacity:.6;cursor:progress}
-button{cursor:pointer}button:hover{border-color:var(--acc)}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.chip{background:hsl(var(--h,220) var(--ts) var(--tl));color:hsl(var(--h,220) 40% var(--tfg));border-radius:999px;padding:2px 10px;font-size:13px;border:1px solid transparent}
-header button[aria-pressed=true],nav h4 button[aria-pressed=true],#rawtoggle[aria-pressed=true]{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
-.chip[aria-pressed=true]{outline:2px solid var(--acc)}
-.layout{display:grid;grid-template-columns:230px 1fr;gap:16px;padding:16px;max-width:1300px;margin:auto}
-@media (max-width:800px){.layout{grid-template-columns:1fr}}
-nav h4{margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);display:flex;justify-content:space-between;align-items:center}
-nav h4:first-child{margin-top:0}
-nav h4 button{font-size:11px;padding:0 8px;text-transform:none;letter-spacing:0}
-.nav-item{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-radius:8px;padding:5px 8px;background:none}
-.nav-item:hover{background:var(--chip)}
-.nav-item[aria-pressed=true]{background:var(--chip);font-weight:600}
-.mineonly{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--chip);cursor:pointer}
-.mineonly .n{margin-left:auto}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--dc,var(--mute))}
-.n{color:var(--mute);font-size:13px}
-.taglist{display:flex;flex-wrap:wrap;gap:6px}
-.tagwrap{display:inline-flex;gap:2px;align-items:center}
-.tagwrap .mini{padding:0 6px;font-size:12px;border-radius:6px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:8px}
-.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--sc,var(--line));border-radius:12px;padding:12px;text-align:left;display:block;width:100%}
-.card:hover{border-color:var(--sc);box-shadow:0 2px 10px rgba(0,0,0,.08)}
-.card h3{margin:0 0 4px;font-size:16px;word-break:break-word}
-.card p{margin:0 0 8px;color:var(--mute);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.badge{font-size:12px;font-weight:600;color:var(--sc)}
-.cardtags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.cardtags .chip{font-size:12px;padding:0 8px}
-.meta{color:var(--mute);font-size:12px}
-.bad{color:var(--bad)}
-#banner{display:none;position:sticky;top:0;z-index:5;background:var(--warn);border-bottom:1px solid var(--line);padding:8px 16px;margin:0}
-#panel{position:fixed;inset:0 0 0 auto;width:min(640px,100%);background:var(--card);border-left:1px solid var(--line);padding:16px;overflow:auto;transform:translateX(100%);visibility:hidden;transition:transform .15s;z-index:3}
-#panel.open{transform:none;visibility:visible}
-pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:40vh;overflow:auto;font-size:13px}
-code{background:var(--chip);padding:2px 6px;border-radius:6px;word-break:break-all}
-.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-#msg{min-height:1.4em}
-@media (prefers-reduced-motion:reduce){#panel{transition:none}}
-.md{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 14px;max-height:55vh;overflow:auto;word-break:break-word}
-.md h1,.md h2,.md h3,.md h4{margin:1em 0 .4em;line-height:1.25}
-.md h1{font-size:1.3em}.md h2{font-size:1.15em}.md h3,.md h4{font-size:1.02em}
-.md p{margin:.5em 0}.md ul,.md ol{margin:.4em 0;padding-left:1.4em}
-.md blockquote{margin:.5em 0;padding-left:12px;border-left:3px solid var(--line);color:var(--mute)}
-.md pre{max-height:none;margin:.6em 0}
-.md table{border-collapse:collapse;margin:.6em 0;font-size:13px}
-.md th,.md td{border:1px solid var(--line);padding:3px 8px;text-align:left}
-.md hr{border:0;border-top:1px solid var(--line)}
-.md a{color:var(--acc)}
-.fm{color:var(--mute);font-size:12px}
-</style>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230b5f4b'/><path d='M14 16h36a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H30l-10 9v-9h-6a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4z' fill='%23ffd84d'/><path d='M20 25h24M20 33h14' stroke='%230b5f4b' stroke-width='4' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
 </head>
 <body data-token="__SKILLWHISPER_TOKEN__">
-<p id="banner" role="alert">The server is not responding: it was probably stopped. Run <code>skillwhisper dashboard</code> again and reload this page.</p>
-<header>
-  <h1><svg width="22" height="22" viewBox="0 0 64 64" style="vertical-align:-4px;margin-right:6px" aria-hidden="true"><rect width="64" height="64" rx="14" fill="var(--acc)"/><path d="M14 16h36a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H30l-10 9v-9h-6a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4z" fill="var(--accfg)"/><path d="M20 25h24M20 33h14" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/></svg>Skillwhisper</h1>
-  <div class="row">
-    <input id="q" type="search" title="Search by name, tag or description (accents and case are ignored)" placeholder="Search name, tags, description" aria-label="Search">
-    <select id="sort" aria-label="Sort" title="Order of the cards"><option value="source">Sort: source, name</option><option value="name">Sort: name A-Z</option><option value="recent">Sort: recently modified</option></select>
-    <button id="untagged" aria-pressed="false" title="Show only skills that have no tags yet">Untagged</button>
-    <button id="problems" aria-pressed="false" title="Show only skills whose SKILL.md has errors (broken YAML, missing name or description...)">With problems</button>
-    <button id="rescan" title="Read the disk again and refresh the list (do this after editing a SKILL.md by hand)">Rescan</button>
+<p id="banner" role="alert" hidden>The server is not responding: it was probably stopped. Run <code>skillwhisper dashboard</code> again and reload this page.</p>
+<header class="top">
+  <h1><svg viewBox="0 0 64 64" aria-hidden="true"><rect class="logo-back" width="64" height="64" rx="14"/><path class="logo-bubble" d="M14 16h36a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H30l-10 9v-9h-6a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4z"/><path class="logo-lines" d="M20 25h24M20 33h14"/></svg>Skillwhisper</h1>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search names, tags and descriptions" aria-label="Search" aria-keyshortcuts="/" title="Every word must match, in any order. Accents and case are ignored.">
+    <kbd aria-hidden="true">/</kbd>
   </div>
-  <div id="progress" role="progressbar" aria-label="Scanning skills" aria-hidden="true"><i></i></div>
+  <button id="rescan" title="Read the disk again. Do this after editing a SKILL.md by hand.">Rescan</button>
+  <div id="progress" role="progressbar" aria-label="Scanning skills" hidden><i></i></div>
 </header>
-<div class="layout">
-  <nav aria-label="Filters">
-    <label class="mineonly" title="Hide skills you installed from others (plugins, npx skills...) and keep the ones you wrote"><input type="checkbox" id="mineonly"> ★ Only made by me <span class="n" id="minecount"></span></label>
-    <h4>Source</h4><div id="srcbar"></div>
-    <h4>Projects</h4><div id="projbar"></div>
-    <h4>Tags <button id="manage" aria-pressed="false" title="Show rename and remove buttons on every tag (applies to all your skills)">Manage</button></h4><div class="taglist" id="tagbar"></div>
-  </nav>
+<section class="lead" aria-label="Summary">
+  <p id="lead-main"></p>
+  <p id="lead-hidden"></p>
+</section>
+<div class="layout" id="layout">
+  <details class="filters" id="filters" open>
+    <summary>Filters</summary>
+    <nav aria-label="Filters">
+      <label class="check" title="Hide skills you installed from others (plugins, npx skills...) and keep the ones you wrote"><input type="checkbox" id="mineonly"><span>Only made by me</span><span class="n" id="minecount"></span></label>
+      <h2>Source</h2><div id="srcbar"></div>
+      <h2>Projects</h2><div id="projbar"></div>
+      <h2>Tags <button id="manage" aria-pressed="false" title="Rename or remove a tag in all your skills">Manage</button></h2><div class="tags" id="tagbar"></div>
+    </nav>
+  </details>
   <main>
-    <p id="count" class="meta" aria-live="polite"></p>
-    <div id="warnings" class="meta"></div>
-    <div class="grid" id="grid"></div>
+    <div class="toolbar">
+      <p id="count" aria-live="polite"></p>
+      <button id="untagged" aria-pressed="false" title="Show only skills that have no tags yet">Untagged</button>
+      <button id="problems" aria-pressed="false" title="Show only skills whose SKILL.md has errors">With problems</button>
+      <select id="sort" aria-label="Order"><option value="source">Group by place</option><option value="name">Name A-Z</option><option value="recent">Recently modified</option></select>
+    </div>
+    <p id="notice" role="status"></p>
+    <div id="list"></div>
   </main>
+  <aside id="panel" aria-label="Skill detail" hidden>
+    <div class="panel-head">
+      <h2 id="d-name"></h2>
+      <button id="close" title="Close (Esc)">Close</button>
+    </div>
+    <p class="place" id="d-place"></p>
+    <p id="d-desc"></p>
+    <p id="d-problems" class="bad"></p>
+    <h3>Use it</h3>
+    <div class="command"><code id="d-how"></code><button id="copy">Copy</button></div>
+    <h3>Tags</h3>
+    <div class="tags" id="d-tags"></div>
+    <form id="tagform">
+      <input id="newtag" list="taglist" placeholder="Add tag" aria-label="New tag" autocomplete="off">
+      <datalist id="taglist"></datalist>
+      <button>Add</button>
+    </form>
+    <p id="msg" role="status"></p>
+    <button id="mine" class="quiet"></button>
+    <div class="file-head"><h3>SKILL.md</h3><button id="rawtoggle" aria-pressed="false" title="Switch between the formatted view and the exact text of the file">Show raw</button></div>
+    <p class="path" id="d-path"></p>
+    <div id="d-md" class="md"></div>
+    <pre id="d-content" hidden></pre>
+  </aside>
 </div>
-<aside id="panel" aria-label="Skill detail" role="dialog">
-  <button id="close" title="Close (Esc)">Close</button>
-  <h2 id="d-name"></h2>
-  <p id="d-desc"></p>
-  <p class="meta" id="d-meta"></p>
-  <div id="d-problems" class="bad"></div>
-  <h3>Use it</h3>
-  <p><code id="d-how"></code> <button id="copy" title="Copy the command that opens Claude in this skill's project">Copy</button></p>
-  <p><button id="mine"></button></p>
-  <h3>Tags</h3>
-  <div class="tagrow" id="d-tags"></div>
-  <form id="tagform" class="row">
-    <input id="newtag" list="taglist" placeholder="Add tag" aria-label="New tag" autocomplete="off">
-    <datalist id="taglist"></datalist>
-    <button>Add</button>
-  </form>
-  <p id="msg" role="status"></p>
-  <h3 class="row">SKILL.md <button id="rawtoggle" aria-pressed="false" title="Switch between the formatted view and the exact text of the file">Show raw</button></h3>
-  <div id="d-md" class="md"></div>
-  <pre id="d-content" hidden></pre>
-</aside>
-<script>
-"use strict";
-const TOKEN = document.body.dataset.token;
-const $ = (id) => document.getElementById(id);
-const st = {skills: [], src: "own", project: "", tag: "", untagged: false, problems: false, open: null, manage: false, mine: false, sort: "source", renaming: ""};
-const MINE = "mine", NOTMINE = "notmine"; // manual corrections of the automatic guess
-const isSys = (t) => t === MINE || t === NOTMINE;
-const auto = (s) => OWN.includes(s.source) && !s.installed;
-const isMine = (s) => !s.tags.includes(NOTMINE) && (auto(s) || s.tags.includes(MINE));
-
-function el(tag, text, cls) {
-  const e = document.createElement(tag);
-  if (text !== undefined) e.textContent = text;
-  if (cls) e.className = cls;
-  return e;
-}
-async function api(path, opts = {}) {
-  let r;
-  try {
-    r = await fetch(path, {...opts, headers: {"Content-Type": "application/json", "X-Skillwhisper-Token": TOKEN}});
-  } catch (e) { $("banner").style.display = "block"; throw e; }
-  $("banner").style.display = "none";
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
-  return data;
-}
-function setData(d) {
-  st.skills = d.skills;
-  $("warnings").textContent = (d.warnings || []).join(" | ");
-  render();
-  if (st.open) { const s = st.skills.find((x) => x.id === st.open); if (s) fill(s); else closePanel(); }
-}
-function lock(s) { return !s.editable; }
-const lockWhy = (s) => s.problems.length
-  ? "Read-only: its SKILL.md has problems. Fix the file and rescan to unlock it."
-  : "Read-only: " + LABEL[s.source] + " skills are managed elsewhere, and an update would overwrite your tags.";
-const SRC_HELP = {
-  own: "Global and project skills: the ones you can tag",
-  project: "Skills inside a project's .claude/skills (Claude only sees them when opened in that project)",
-  global: "Skills in ~/.claude/skills (available in every session)",
-  claudeai: "Skills synced from claude.ai (read-only)",
-  plugin: "Skills of the plugins you installed, including disabled ones (read-only)",
-  "": "Every skill found on this machine"};
-const OWN = ["project", "global"], ORDER = ["project", "global", "claudeai", "plugin"];
-const LABEL = {project: "Project", global: "Global", claudeai: "claude.ai", plugin: "Plugin"};
-const fold = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const hue = (t) => { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-const projName = (s) => (s.project ? s.project.split("/").pop() : "");
-const origin = (s) => s.plugin ? s.plugin + (s.enabled ? "" : " (disabled)") : projName(s);
-const inSrc = (s) => !st.src || (st.src === "own" ? OWN.includes(s.source) : s.source === st.src);
-function tagChip(t, tag = "span") {
-  const c = el(tag, t, "chip"); c.style.setProperty("--h", hue(t)); return c;
-}
-function matches(s, words) {
-  const text = fold([s.name, s.plugin || "", ...s.tags, s.description].join(" "));
-  return words.every((w) => text.includes(w));
-}
-function visible() {
-  const words = fold($("q").value).split(/\s+/).filter(Boolean); // every word, in any order
-  return st.skills.filter((s) =>
-    inSrc(s) && (!st.mine || isMine(s)) && (!st.project || projName(s) === st.project) && (!st.tag || s.tags.includes(st.tag)) &&
-    (!st.untagged || !s.tags.length) && (!st.problems || s.problems.length) &&
-    matches(s, words))
-    .sort((a, b) => {
-      if (st.sort === "name") return a.name.localeCompare(b.name);
-      if (st.sort === "recent") return b.modified.localeCompare(a.modified) || a.name.localeCompare(b.name);
-      return ORDER.indexOf(a.source) - ORDER.indexOf(b.source) || a.name.localeCompare(b.name);
-    });
-}
-function navItem(label, n, pressed, onclick, color, help) {
-  const b = el("button", undefined, "nav-item");
-  if (help) b.title = help;
-  const l = el("span"); if (color) { const d = el("span", undefined, "dot"); d.style.setProperty("--dc", color); l.append(d); }
-  l.append(label); b.append(l, el("span", String(n), "n"));
-  b.setAttribute("aria-pressed", String(pressed)); b.onclick = onclick; return b;
-}
-function renameTag(t) { st.renaming = t; render(); const i = document.querySelector(".rename input"); if (i) { i.focus(); i.select(); } }
-function renameForm(t) {
-  const f = el("form", undefined, "rename"), i = el("input");
-  i.value = t; i.setAttribute("aria-label", "New name for tag " + t); i.title = "New name (empty removes the tag from all your skills)";
-  const ok = el("button", "OK"), no = el("button", "Cancel");
-  no.type = "button"; no.onclick = () => { st.renaming = ""; render(); };
-  i.onkeydown = (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); no.click(); } };
-  f.onsubmit = (ev) => { ev.preventDefault(); st.renaming = ""; bulk(t, i.value.trim(), "Rename"); };
-  f.append(i, ok, no); return f;
-}
-async function bulk(from, to, verb) {
-  try {
-    const d = await api("/api/tags/rename", {method: "POST", body: JSON.stringify({from, to})});
-    if (st.tag === from) st.tag = to;
-    setData(d);
-    $("warnings").textContent = verb + ": " + d.changed + " skill(s) changed." + (d.failed.length ? " Failed: " + d.failed.join("; ") : "");
-  } catch (e) { $("warnings").textContent = "Error: " + e.message; }
-}
-function render() {
-  // a filter that no longer matches anything (tag removed or renamed, project gone) must not trap the view
-  if (st.tag && !st.skills.some((s) => s.tags.includes(st.tag))) st.tag = "";
-  if (st.project && !st.skills.some((s) => projName(s) === st.project)) st.project = "";
-  const counts = {}, projs = {}, srcs = {};
-  st.skills.forEach((s) => {
-    srcs[s.source] = (srcs[s.source] || 0) + 1;
-    if (s.project) projs[projName(s)] = (projs[projName(s)] || 0) + 1;
-    if (inSrc(s)) s.tags.filter((t) => !isSys(t)).forEach((t) => (counts[t] = (counts[t] || 0) + 1));
-  });
-  if (st.tag && !counts[st.tag]) counts[st.tag] = 0; // keep the active tag visible so it can be switched off
-  const own = OWN.reduce((n, k) => n + (srcs[k] || 0), 0);
-  const sb = $("srcbar"); sb.replaceChildren(
-    navItem("Your skills", own, st.src === "own", () => { st.src = "own"; st.project = ""; render(); }, undefined, SRC_HELP.own),
-    ...ORDER.filter((k) => srcs[k]).map((k) => navItem(LABEL[k], srcs[k], st.src === k, () => { st.src = k; st.project = ""; render(); }, "var(--c-" + k + ")", SRC_HELP[k])),
-    navItem("All sources", st.skills.length, st.src === "", () => { st.src = ""; st.project = ""; render(); }, undefined, SRC_HELP[""]),);
-  $("minecount").textContent = st.skills.filter(isMine).length;
-  $("projbar").replaceChildren(...Object.keys(projs).sort().map((p) =>
-    navItem(p, projs[p], st.project === p, () => { st.project = st.project === p ? "" : p; st.src = st.project ? "project" : st.src; render(); }, "var(--c-project)", "Skills of the project at the folder named " + p)));
-  const bar = $("tagbar"); bar.replaceChildren();
-  Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b)).forEach((t) => {
-    const w = el("span", undefined, "tagwrap");
-    if (st.renaming === t) { bar.append(renameForm(t)); return; }
-    const b = tagChip(t + " " + counts[t], "button");
-    b.title = "Show only skills tagged \"" + t + "\" (" + counts[t] + ")";
-    b.setAttribute("aria-pressed", String(st.tag === t));
-    b.onclick = () => { st.tag = st.tag === t ? "" : t; render(); };
-    w.append(b);
-    if (st.manage) {
-      const r = el("button", "\u270E", "mini"), x = el("button", "\u00D7", "mini");
-      r.title = "Rename"; r.setAttribute("aria-label", "Rename tag " + t); r.onclick = () => renameTag(t);
-      x.title = "Remove from all skills"; x.setAttribute("aria-label", "Remove tag " + t + " everywhere");
-      x.onclick = () => { if (confirm('Remove tag "' + t + '" from all your skills?')) bulk(t, "", "Remove"); };
-      w.append(r, x);
-    }
-    bar.append(w);
-  });
-  $("taglist").replaceChildren(...Object.keys(counts).map((t) => { const o = el("option"); o.value = t; return o; }));
-  const list = visible();
-  const where = st.project ? "project " + st.project : st.src === "own" ? "your skills" : st.src ? LABEL[st.src] + " skills" : "all sources";
-  $("count").textContent = list.length + " of " + st.skills.length + " skills (" + where + (st.mine ? ", made by me" : "") + (st.tag ? ", tag " + st.tag : "") + ")";
-  if (!list.length) { $("grid").replaceChildren(emptyState()); saveHash(); return; }
-  $("grid").replaceChildren(...list.map((s) => {
-    const c = el("button", undefined, "card");
-    c.style.setProperty("--sc", "var(--c-" + s.source + ")");
-    const h = el("h3", (lock(s) ? "\u{1F512} " : "") + s.name);
-    if (lock(s)) h.title = lockWhy(s);
-    c.append(h);
-    const badge = el("div", (isMine(s) ? "\u2605 Mine \u00B7 " : "") + LABEL[s.source] + (origin(s) ? " \u00B7 " + origin(s) : ""), "badge");
-    if (isMine(s)) badge.title = "Counted as made by you: global or project skill without signs of being installed from others";
-    c.append(badge, el("p", s.description));
-    if (s.tags.some((t) => !isSys(t))) { const r = el("div", undefined, "cardtags"); s.tags.filter((t) => !isSys(t)).forEach((t) => r.append(tagChip(t))); c.append(r); }
-    if (s.problems.length) { const pr = el("div", s.problems.length + " problem(s)", "meta bad"); pr.title = s.problems.join("\n"); c.append(pr); }
-    c.onclick = () => openPanel(s);
-    return c;
-  }));
-  saveHash();
-}
-function emptyState() {
-  const d = el("div", undefined, "empty");
-  if (!st.skills.length) { d.append(el("p", "No skills indexed yet. Press Rescan, or run `skillwhisper scan` in a terminal.")); return d; }
-  d.append(el("p", "No skill matches these filters."));
-  const b = el("button", "Clear all filters");
-  b.onclick = () => { Object.assign(st, {src: "own", project: "", tag: "", untagged: false, problems: false, mine: false}); $("q").value = ""; syncControls(); render(); };
-  d.append(b); return d;
-}
-// Filters live in the URL hash, so a reload (or a copied link) keeps the view.
-function saveHash() {
-  const p = new URLSearchParams();
-  if (st.src !== "own") p.set("src", st.src || "all");
-  if (st.project) p.set("project", st.project);
-  if (st.tag) p.set("tag", st.tag);
-  if ($("q").value) p.set("q", $("q").value);
-  for (const k of ["untagged", "problems", "mine"]) if (st[k]) p.set(k, "1");
-  if (st.sort !== "source") p.set("sort", st.sort);
-  history.replaceState(null, "", location.pathname + (p.size ? "#" + p : ""));
-}
-function loadHash() {
-  const p = new URLSearchParams(location.hash.slice(1));
-  const src = p.get("src");
-  st.src = src === null ? "own" : src === "all" ? "" : ORDER.includes(src) || src === "own" ? src : "own";
-  st.project = p.get("project") || ""; st.tag = p.get("tag") || "";
-  $("q").value = p.get("q") || "";
-  for (const k of ["untagged", "problems", "mine"]) st[k] = p.get(k) === "1";
-  st.sort = ["name", "recent"].includes(p.get("sort")) ? p.get("sort") : "source";
-  syncControls();
-}
-function syncControls() {
-  for (const k of ["untagged", "problems"]) $(k).setAttribute("aria-pressed", String(st[k]));
-  $("mineonly").checked = st.mine; $("sort").value = st.sort;
-}
-// Tiny, safe Markdown renderer: builds DOM nodes with textContent only (SKILL.md may come from third parties).
-function inline(parent, text) {
-  const re = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(\[[^\]]+\]\([^)\s]+\))/g;
-  let last = 0, m;
-  while ((m = re.exec(text))) {
-    parent.append(text.slice(last, m.index)); last = re.lastIndex;
-    const t = m[0];
-    if (m[1]) parent.append(el("code", t.slice(1, -1)));
-    else if (m[2]) parent.append(el("strong", t.slice(2, -2)));
-    else if (m[3]) parent.append(el("em", t.slice(1, -1)));
-    else {
-      const [, label, url] = /\[([^\]]+)\]\(([^)\s]+)\)/.exec(t);
-      if (/^https?:\/\//i.test(url)) { const a = el("a", label); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; parent.append(a); }
-      else parent.append(label);
-    }
-  }
-  parent.append(text.slice(last));
-}
-function cells(line) { return line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim()); }
-function markdown(src) {
-  const root = document.createDocumentFragment();
-  let lines = src.replace(/\r\n?/g, "\n").split("\n"), i = 0;
-  const fm = /^---\n([\s\S]*?)\n---\n?/.exec(src.replace(/\r\n?/g, "\n"));
-  if (fm) { root.append(el("pre", fm[1], "fm")); lines = lines.slice(fm[0].split("\n").length - 1); }
-  const block = (line) => /^(#{1,6}\s|```|>|\s*([-*]|\d+\.)\s|---+$)/.test(line) || line.includes("|");
-  while (i < lines.length) {
-    const line = lines[i];
-    if (!line.trim()) { i++; continue; }
-    if (line.startsWith("```")) {
-      const code = []; i++;
-      while (i < lines.length && !lines[i].startsWith("```")) code.push(lines[i++]);
-      i++; root.append(el("pre", code.join("\n"))); continue;
-    }
-    const h = /^(#{1,6})\s+(.*)/.exec(line);
-    if (h) { const e = el("h" + Math.min(h[1].length + 1, 4)); inline(e, h[2]); root.append(e); i++; continue; }
-    if (/^---+$/.test(line)) { root.append(el("hr")); i++; continue; }
-    if (line.includes("|") && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/.test(lines[i + 1] || "")) {
-      const t = el("table"), head = el("tr");
-      cells(line).forEach((c) => { const th = el("th"); inline(th, c); head.append(th); });
-      t.append(head); i += 2;
-      while (i < lines.length && lines[i].includes("|")) {
-        const tr = el("tr"); cells(lines[i++]).forEach((c) => { const td = el("td"); inline(td, c); tr.append(td); }); t.append(tr);
-      }
-      root.append(t); continue;
-    }
-    if (line.startsWith(">")) {
-      const q = el("blockquote"), buf = [];
-      while (i < lines.length && lines[i].startsWith(">")) buf.push(lines[i++].replace(/^>\s?/, ""));
-      inline(q, buf.join(" ")); root.append(q); continue;
-    }
-    const li = /^\s*(?:[-*]|\d+\.)\s+/;
-    if (li.test(line)) {
-      const list = el(/^\s*\d/.test(line) ? "ol" : "ul");
-      while (i < lines.length && li.test(lines[i])) { const e = el("li"); inline(e, lines[i++].replace(li, "")); list.append(e); }
-      root.append(list); continue;
-    }
-    const buf = [];
-    while (i < lines.length && lines[i].trim() && !block(lines[i])) buf.push(lines[i++]);
-    if (!buf.length) buf.push(lines[i++]);
-    const p = el("p"); inline(p, buf.join(" ")); root.append(p);
-  }
-  return root;
-}
-let rawText = "";
-function showContent(text) { rawText = text; $("d-md").replaceChildren(markdown(text)); $("d-content").textContent = text; }
-function howTo(s) {
-  if (s.project) return "cd '" + s.project.replace(/'/g, "'\\''") + "' && claude";
-  if (s.source === "global") return "Global skill: available in every claude session";
-  if (s.plugin) return "Provided by the plugin " + s.plugin + (s.enabled ? "" : ", which is disabled: enable it with /plugin");
-  return "Provided by " + LABEL[s.source];
-}
-function fill(s) {
-  $("d-name").textContent = (lock(s) ? "\u{1F512} " : "") + s.name;
-  $("d-name").title = lock(s) ? lockWhy(s) : "";
-  $("d-desc").textContent = s.description;
-  $("d-meta").textContent = s.source + " · " + s.path + " · modified " + s.modified;
-  $("d-problems").textContent = s.problems.join("; ");
-  $("d-how").textContent = howTo(s);
-  $("copy").hidden = !s.project;
-  const row = $("d-tags"); row.replaceChildren();
-  s.tags.filter((t) => !isSys(t)).forEach((t) => {
-    const b = tagChip(lock(s) ? t : t + " ×", "button");
-    b.disabled = lock(s);
-    b.title = lock(s) ? lockWhy(s) : "Remove this tag from the skill";
-    b.setAttribute("aria-label", lock(s) ? t : "Remove tag " + t);
-    b.onclick = () => saveTags(s, s.tags.filter((x) => x !== t));
-    row.append(b);
-  });
-  const mine = isMine(s), strip = (x) => !isSys(x);
-  $("mine").hidden = lock(s);
-  $("mine").textContent = mine ? "\u2605 Made by me (click to say it is not)" : "\u2606 Mark as made by me";
-  $("mine").onclick = () => saveTags(s, [...s.tags.filter(strip), ...(mine ? (auto(s) ? [NOTMINE] : []) : (auto(s) ? [] : [MINE]))]);
-  $("tagform").hidden = lock(s);
-  if (lock(s)) $("msg").textContent = "Read-only: " + (s.problems.length ? "fix the problems in the file first." : s.source + " skills are managed elsewhere.");
-}
-async function openPanel(s) {
-  st.open = s.id; $("msg").textContent = ""; $("d-md").textContent = "Loading...";
-  fill(s); $("panel").classList.add("open"); $("close").focus();
-  try {
-    const text = (await api("/api/skills/" + s.id + "/content")).content;
-    if (st.open === s.id) showContent(text); // a slow answer must not land on another skill
-  } catch (e) { if (st.open === s.id) $("d-md").textContent = "Cannot load: " + (e instanceof TypeError ? "the server is not responding (run skillwhisper dashboard again and reload)." : e.message); }
-}
-function closePanel() { st.open = null; $("panel").classList.remove("open"); }
-async function saveTags(s, tags, undoing = false) {
-  const before = s.tags;
-  try {
-    const updated = await api("/api/skills/" + s.id + "/tags", {method: "PUT", body: JSON.stringify({tags})});
-    st.skills = st.skills.map((x) => (x.id === s.id ? updated : x));
-    render(); fill(updated); $("msg").replaceChildren(undoing ? "Undone." : "Saved.");
-    api("/api/skills/" + updated.id + "/content").then((c) => { if (st.open === updated.id) showContent(c.content); }).catch(() => {});
-    if (!undoing) {
-      const u = el("button", "Undo"); u.title = "Put the tags back as they were";
-      u.onclick = () => saveTags(updated, before, true); $("msg").append(u);
-    }
-  } catch (e) { $("msg").textContent = "Error: " + e.message; }
-}
-$("tagform").onsubmit = (ev) => {
-  ev.preventDefault();
-  const s = st.skills.find((x) => x.id === st.open), t = $("newtag").value.trim();
-  if (!s || !t) return;
-  $("newtag").value = "";
-  saveTags(s, [...s.tags, t]);
-};
-$("copy").onclick = async () => {
-  try { await navigator.clipboard.writeText($("d-how").textContent); $("msg").textContent = "Copied."; }
-  catch { $("msg").textContent = "Copy failed: select the command and copy it by hand."; }
-};
-$("rawtoggle").onclick = () => {
-  const raw = $("d-content").hidden;
-  $("d-content").hidden = !raw; $("d-md").hidden = raw;
-  $("rawtoggle").textContent = raw ? "Show formatted" : "Show raw";
-  $("rawtoggle").setAttribute("aria-pressed", String(raw));
-};
-$("close").onclick = closePanel;
-document.onkeydown = (ev) => {
-  if (ev.key === "Escape") closePanel();
-  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
-  if (ev.key === "/" && !typing && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); $("q").focus(); }
-};
-$("q").oninput = render;
-$("q").title += ". Shortcut: /";
-$("sort").onchange = () => { st.sort = $("sort").value; render(); };
-$("mineonly").onchange = () => { st.mine = $("mineonly").checked; render(); };
-$("manage").onclick = () => { st.manage = !st.manage; $("manage").setAttribute("aria-pressed", String(st.manage)); render(); };
-for (const k of ["untagged", "problems"]) {
-  $(k).onclick = () => { st[k] = !st[k]; $(k).setAttribute("aria-pressed", String(st[k])); render(); };
-}
-$("rescan").onclick = async () => {
-  const btn = $("rescan"), bar = $("progress"), label = btn.textContent;
-  btn.disabled = true; btn.textContent = "Scanning\u2026";
-  bar.classList.add("on"); bar.removeAttribute("aria-hidden");
-  const minShow = new Promise((r) => setTimeout(r, 700));  // the scan is fast: keep the bar visible long enough to notice
-  try {
-    const data = await api("/api/scan", {method: "POST", body: "{}"});
-    await minShow;
-    setData(data);
-  } catch (e) { $("warnings").textContent = e.message; }
-  finally {
-    bar.classList.remove("on"); bar.setAttribute("aria-hidden", "true");
-    btn.disabled = false; btn.textContent = label;
-  }
-};
-loadHash();
-api("/api/skills").then(setData).catch(() => {});
-</script>
 </body>
 </html>

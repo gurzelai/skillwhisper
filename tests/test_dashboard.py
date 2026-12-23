@@ -3,6 +3,7 @@ import http.client
 import json
 import re
 import threading
+import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -142,8 +143,27 @@ def test_page_has_token_and_no_external_urls(env: tuple[Api, Path, dict[str, Pat
     api, _, _ = env
     status, page = api.call("GET", "/")
     assert status == 200 and api.server.token in page
-    assert not re.search(r"(?:src|href)=[\"']?https?:|url\(\s*[\"']?https?:|@import", page)
-    assert "innerHTML" not in page
+    files = [page] + [api.call("GET", f"/{n}")[1] for n in ("style.css", "app.js", "markdown.js")]
+    for text in files:
+        assert not re.search(r"(?:src|href)=[\"']?https?:|url\(\s*[\"']?https?:|@import", text)
+        assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(", text)
+    assert not any(api.server.token in text for text in files[1:])
+    assert not re.search(r"<script(?![^>]*\bsrc=)|<style|\son\w+=|\sstyle=", page)  # strict CSP
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/index.html", "/static/app.js", "/../cli.py", "/%2e%2e/cli.py", "/app.js/"],
+)
+def test_only_listed_files_are_served(env: tuple[Api, Path, dict[str, Path]], path: str) -> None:
+    assert env[0].call("GET", path)[0] == 404
+
+
+def test_csp_forbids_inline_code(env: tuple[Api, Path, dict[str, Path]]) -> None:
+    url = f"http://127.0.0.1:{env[0].server.port}/"
+    with urllib.request.urlopen(url) as response:
+        policy = response.headers["Content-Security-Policy"]
+    assert "script-src 'self';" in policy and "unsafe-inline" not in policy
 
 
 def test_rename_and_remove_tag_everywhere(env: tuple[Api, Path, dict[str, Path]]) -> None:

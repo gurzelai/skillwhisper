@@ -32,9 +32,16 @@ TOKEN_HEADER = "X-Skillwhisper-Token"
 TOKEN_PLACEHOLDER = "__SKILLWHISPER_TOKEN__"
 ROUTE_RE = re.compile(r"^/api/skills/([0-9a-f]{12})/(content|tags)$")
 PAGE_CSP = (
-    "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; "
-    "connect-src 'self'; base-uri 'none'; form-action 'none'"
+    "default-src 'none'; style-src 'self'; script-src 'self'; img-src data:; "
+    "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 )
+# the only files served, by URL path: a request can never name a file on disk
+STATIC = {
+    "/": ("index.html", "text/html"),
+    "/style.css": ("style.css", "text/css"),
+    "/app.js": ("app.js", "text/javascript"),
+    "/markdown.js": ("markdown.js", "text/javascript"),
+}
 
 
 class DashboardServer(ThreadingHTTPServer):
@@ -157,12 +164,8 @@ class Handler(BaseHTTPRequestHandler):
     # -- routes -------------------------------------------------------
     def route(self, method: str, path: str) -> None:
         home = self.server.home
-        if method == "GET" and path == "/":
-            page = resources.files("skillwhisper").joinpath("static/index.html").read_text("utf-8")
-            body = page.replace(TOKEN_PLACEHOLDER, self.server.token).encode("utf-8")
-            return self.send_bytes(
-                200, body, "text/html; charset=utf-8", {"Content-Security-Policy": PAGE_CSP}
-            )
+        if method == "GET" and path in STATIC:
+            return self.send_static(*STATIC[path])
         if method == "GET" and path == "/api/skills":
             with self.server.lock:
                 skills = [public(s) for s in load(home)]
@@ -184,6 +187,17 @@ class Handler(BaseHTTPRequestHandler):
         if (method, action) == ("PUT", "tags"):
             return self.send_json(200, self.edit_tags(skill_id))
         raise ApiError(405, "method not allowed")
+
+    def send_static(self, name: str, ctype: str) -> None:
+        text = resources.files("skillwhisper").joinpath("static", name).read_text("utf-8")
+        if name == "index.html":
+            text = text.replace(TOKEN_PLACEHOLDER, self.server.token)
+        self.send_bytes(
+            200,
+            text.encode("utf-8"),
+            f"{ctype}; charset=utf-8",
+            {"Content-Security-Policy": PAGE_CSP},
+        )
 
     def find(self, skill_id: str) -> Skill:
         skill = next((s for s in load(self.server.home) if s.id == skill_id), None)

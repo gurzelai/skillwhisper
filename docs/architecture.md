@@ -40,7 +40,9 @@ Writes go through a temp file and a rename, and a symlinked `SKILL.md` stays a s
 
 ## Dashboard
 
-Binds to `127.0.0.1`. It checks the `Host` and `Origin` headers and requires a per-session token on every write, so another website cannot edit your tags. Repeated `Host`, `Origin` or token headers are refused, and a client that stalls is cut off after 10 seconds. The API accepts index IDs, never paths.
+Binds to `127.0.0.1`. It checks the `Host` and `Origin` headers and requires a per-session token on every write, so another website cannot edit your tags. Repeated `Host`, `Origin` or token headers are refused, and a client that stalls is cut off after 10 seconds. The API accepts index IDs, never paths, and only the four files of `static/` are served, from a fixed list.
+
+The page is plain HTML, CSS and JavaScript modules, with no build step and no external resources. The Content-Security-Policy forbids inline code, and `markdown.js` renders a `SKILL.md` by creating DOM nodes, never by parsing HTML, because the file may come from a third party.
 
 ## Hooks
 
@@ -81,7 +83,7 @@ Most of what is still missed is written in a different language from the skill (
 | `store.py` | Load, refresh and search the index |
 | `tags.py` | Validate tags and edit the frontmatter |
 | `suggest.py`, `wordlists.py` | The prompt hook and the words it ignores |
-| `dashboard.py`, `static/index.html` | Local web UI |
+| `dashboard.py`, `static/` | Local web UI |
 | `install.py` | Hooks and bundled skill |
 | `cli.py` | Commands |
 
