@@ -189,7 +189,7 @@ class Handler(BaseHTTPRequestHandler):
         raise ApiError(405, "method not allowed")
 
     def send_static(self, name: str, ctype: str) -> None:
-        text = resources.files("skillwhisper").joinpath("static", name).read_text("utf-8")
+        text = resources.files("skillwhisper").joinpath(f"static/{name}").read_text("utf-8")
         if name == "index.html":
             text = text.replace(TOKEN_PLACEHOLDER, self.server.token)
         self.send_bytes(
