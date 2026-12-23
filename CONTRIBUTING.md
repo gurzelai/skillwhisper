@@ -13,11 +13,20 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 
 ```bash
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
-.venv/bin/mypy src
+.venv/bin/mypy
 .venv/bin/pytest
 ```
 
 CI runs the same checks on Linux and macOS, Python 3.10 to 3.14.
+
+## Changing the prompt hint
+
+```bash
+.venv/bin/python evals/evaluate.py --misses   # precision and recall on labelled prompts
+.venv/bin/python evals/replay.py              # hints in your own Claude Code history, local only
+```
+
+Adjust the rules with the misses of `evals/tune.yaml` and keep the change only if `evals/validation.yaml` improves too. The misses of the validation file are never printed, so that it stays a fair test. Add only invented prompts: never paste real ones.
 
 ## Rules of the project
 

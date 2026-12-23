@@ -9,6 +9,8 @@ from plugins import install_plugin
 from test_cli import make
 
 from skillwhisper.cli import main
+from skillwhisper.scanner import Skill
+from skillwhisper.suggest import Prompt, _read_description, _without_tag_blocks, score
 
 PROMPT = "help me generate an invoice for a client"
 
@@ -211,7 +213,10 @@ def test_long_prompt_matching_only_the_description_does_not_suggest(  # type: ig
         "Search verify report decisions deadlines sessions invoices subsidies",
     )
     indexed(home, capsys)
-    prompt = "please verify the report, decisions, deadlines and sessions about subsidies"
+    prompt = (
+        "please verify the report, decisions, deadlines and sessions about subsidies, then tell "
+        "marta which clients called, whether the printer arrived and what the lawyer answered"
+    )
     assert hook(monkeypatch, capsys, home, prompt=prompt) == {}
 
 
@@ -240,7 +245,7 @@ def test_leading_action_word_alone_never_matches(bikes, home, capsys, monkeypatc
     """'analiza' / 'analisis' / 'prepara' fit every skill of that kind, not this one."""
     for p in [
         "haz un analisis de este coche de segunda mano",
-        "prepara una oferta de segunda mano",
+        "prepara una paella para el domingo",
     ]:
         assert hook(monkeypatch, capsys, home, p) == {}
 
@@ -268,15 +273,19 @@ def test_tagged_blocks_in_the_prompt_are_ignored(bikes, home, capsys, monkeypatc
     assert hook(monkeypatch, capsys, home, wrapped) == {}
 
 
+PROFILE = "Audita un perfil de Instagram, bio, engagement, publicaciones, hashtags"
+
+
 def test_lone_word_of_a_multi_word_name_is_not_enough(home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
-    make(
-        home / "projects/social/.claude/skills",
-        "analizar-perfil-instagram",
-        "Audita un perfil de Instagram, bio, engagement, publicaciones, hashtags",
-    )
+    make(home / "projects/social/.claude/skills", "analizar-perfil-instagram", PROFILE)
     indexed(home, capsys)
-    p = "revisa mi perfil de riesgo, bio, engagement, publicaciones, hashtags"
-    assert hook(monkeypatch, capsys, home, p) == {}
+    lone = "revisa mi perfil de riesgo"
+    long = (
+        "revisa mi perfil de riesgo en el banco, la bio de la web, el engagement del equipo y las "
+        "publicaciones del blog, llama al gestor, confirma la cita y manda el recibo firmado"
+    )
+    for p in [lone, long]:
+        assert hook(monkeypatch, capsys, home, p) == {}
     out = hook(monkeypatch, capsys, home, "audita mi perfil de instagram", session="s2")
     assert '"analizar-perfil-instagram"' in out["systemMessage"]
 
@@ -285,3 +294,103 @@ def test_common_name_words_do_not_identify_a_skill(home, capsys, monkeypatch):  
     make(home / "projects/social/.claude/skills", "nueva-cuenta-oposicion", "Prepara una cuenta")
     indexed(home, capsys)
     assert hook(monkeypatch, capsys, home, "abre una nueva cuenta en el banco") == {}
+
+
+@pytest.fixture
+def pottery(home, capsys):  # type: ignore[no-untyped-def]
+    make(
+        home / "projects/kiln/.claude/skills",
+        "review-glaze",
+        "Check a pottery glaze before firing, search the cone, searching and searched tests, "
+        'day and week, crawling. Use when the user says "is it ready for the kiln"',
+    )
+    make(home / "projects/kiln/.claude/skills", "vase-photo", "Shoot ceramics on white paper")
+    indexed(home, capsys)
+
+
+@pytest.mark.parametrize(
+    ("prompt", "skill"),
+    [
+        ("the glaze is crawling", "review-glaze"),  # one name word with support
+        ("take photos of these vases", "vase-photo"),  # plurals of short words
+        ("review the pottery cup", "review-glaze"),  # the action with a description word
+        ("ready for the kiln?", "review-glaze"),  # every word of a quoted trigger phrase
+        ("pottery cone crawling", "review-glaze"),  # description words that fill the prompt
+    ],
+)
+def test_short_prompt_hints(pottery, home, capsys, monkeypatch, prompt, skill):  # type: ignore[no-untyped-def]
+    assert f'"{skill}"' in hook(monkeypatch, capsys, home, prompt)["systemMessage"]
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "glaze",  # a name word with nothing else
+        "review the day and the week",  # the action with everyday words
+        "search, searching, searched",  # forms of one word are one match
+        "is it ready?",  # half of a trigger phrase
+        "the cone of the ice cream machine is broken, call support tomorrow morning",
+    ],
+)
+def test_short_prompt_without_enough_support(pottery, home, capsys, monkeypatch, prompt):  # type: ignore[no-untyped-def]
+    assert hook(monkeypatch, capsys, home, prompt) == {}
+
+
+def test_long_prompt_needs_more_support(pottery, home, capsys, monkeypatch):  # type: ignore[no-untyped-def]
+    filler = "call marta, book the train, water the lemon tree, renew the passport, pay the plumber"
+    assert hook(monkeypatch, capsys, home, f"the glaze is crawling, {filler}") == {}
+    out = hook(monkeypatch, capsys, home, f"shoot the vases, one photo each, {filler}")
+    assert '"vase-photo"' in out["systemMessage"]
+
+
+def skill_with(description: str, name: str = "zeta", tags: list[str] | None = None) -> Skill:
+    return Skill(
+        "0", name, description, tags or [], "project", "/p", "/p/SKILL.md", "", "", True, []
+    )
+
+
+def points(prompt: str, skill: Skill) -> int:
+    return score(Prompt.parse(prompt), skill)
+
+
+def test_short_quotes_do_not_shift_the_pairs() -> None:
+    skill = skill_with('Reads "CI" logs of the pottery kiln, then say "fire the kiln".')
+    assert _read_description(skill.description)[1] == ["CI", "fire the kiln"]
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        'Never use it when the user says "deploy to production".',
+        'Not for "roll back" or "deploy to production".',
+        "Don't use for “deploy to production”.",
+        "No usar con «deploy to production».",
+    ],
+)
+def test_phrases_of_a_negated_sentence_are_not_triggers(description: str) -> None:
+    assert _read_description(description)[1] == []
+    assert points("deploy to production", skill_with(description)) == 0
+
+
+def test_a_negated_sentence_does_not_silence_the_next_one() -> None:
+    description = 'Do not use for drafts. Use when I say "no more edits" or "settle up".'
+    assert _read_description(description)[1] == ["no more edits", "settle up"]
+
+
+@pytest.mark.parametrize("tag", ["datos", "resumenes", "reports"])
+def test_plural_generic_tags_do_not_identify_a_skill(tag: str) -> None:
+    assert points(f"ventas {tag}", skill_with("Something else", tags=[tag])) == 0
+
+
+def test_tag_blocks_are_removed_up_to_their_first_close() -> None:
+    text = 'a <x k="1">b <y>c</y></x> d <br> e <x>f</x> g </y> <x>h'
+    assert _without_tag_blocks(text).split() == ["a", "d", "<br>", "e", "g", "</y>", "<x>h"]
+
+
+@pytest.mark.parametrize("piece", ["<br>", "<a>", "<a", "</a>", "<a></a>", "<a b=", '"', "“"])
+def test_huge_pasted_markup_is_fast(piece: str) -> None:
+    text = piece * 50_000
+    start = time.perf_counter()
+    Prompt.parse(text)
+    _read_description(text)
+    assert time.perf_counter() - start < 1

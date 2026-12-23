@@ -7,6 +7,8 @@
 - Fixed: a cloned repository with three or more skills lost its "made by me" mark.
 - Fixed: opening two skills quickly in the dashboard could show the text of the first one.
 - The session hook runs in the background and no longer delays the start of Claude Code. Run `skillwhisper install` again to update an existing installation.
+- `suggest`: finds many more skills in short prompts. On a new evaluation set, recall on held-out skills goes from 46% to 73%, with precision going from 98% to 92%. One name word plus a supporting word is now enough, plurals of short words match, trigger phrases quoted in the description count, and a short prompt can match on the description alone. Long prompts need more evidence than before, and everyday words never count.
+- New: `evals/`, labelled prompts with precision and recall, and a script to replay your own history locally. See CONTRIBUTING.
 - New: `--json` for `list` and `search`. An empty result says so instead of printing a bare header.
 
 ## 1.0.1 (2026-12-16)

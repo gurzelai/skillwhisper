@@ -12,5 +12,7 @@ def clean(text: object) -> str:
 
 def fold(text: str) -> str:
     """Lowercase and strip accents for matching."""
+    if text.isascii():  # most text, and several times faster: this runs on every prompt
+        return text.lower()
     decomposed = unicodedata.normalize("NFKD", text)
     return "".join(c for c in decomposed if not unicodedata.combining(c)).lower()

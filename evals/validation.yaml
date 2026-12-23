@@ -1,0 +1,328 @@
+# Held-out cases: other skills, other prompts. Never read the failures here to adjust the
+# matcher; use tune.yaml for that and check only the totals of this file.
+positive:
+  plan-itinerary:
+    direct:
+      - make an itinerary for 5 days in lisbon
+      - can you fix my rome itinerary, day two has too much walking
+      - itinerary for japan in april, 12 days, we like food and temples
+    paraphrase:
+      - we land in prague on friday morning, what should we see in three days
+      - plan a trip to scotland by train on a small budget
+    crosslang:
+      - prepárame un viaje de cuatro días a oporto con horarios y transporte
+    long:
+      - >-
+        my sister and i are flying to athens in the second week of may and we have six full days
+        there. i would like an itinerary where we don't walk more than ten kilometres a day, with
+        one day on an island, the opening hours of the main sites and an idea of the budget,
+        because last time we improvised and it was a disaster
+  write-release-notes:
+    direct:
+      - write the release notes for 4.2
+      - release notes for the app store please, max 500 characters
+      - draft the notes of this release from the merged prs
+    paraphrase:
+      - we are shipping a version tomorrow, tell users what changed in plain words
+    crosslang:
+      - escribe las notas de la versión para la app store
+  migrate-database:
+    direct:
+      - migrate the database to add a not null column without downtime
+      - plan the database migration for splitting the customers table
+      - i need a migration that renames a column in the production database
+    paraphrase:
+      - change the postgresql schema with zero downtime, include rollback and backfill
+    crosslang:
+      - migra la base de datos de producción sin parar el servicio
+  label-exhibit:
+    direct:
+      - write a label for the bronze helmet exhibit
+      - we have 14 exhibits without labels in room 3
+      - shorten this exhibit label, visitors don't read it
+    paraphrase:
+      - text for the wall next to a roman vase, museum visitors are mostly families
+    crosslang:
+      - escribe la cartela de esta pieza del museo, es un ánfora del siglo II
+  knitting-pattern:
+    direct:
+      - resize this knitting pattern to a child size 8
+      - write a knitting pattern for a simple hat
+      - the pattern says 22 stitches but my knitting is looser, what do i change
+    paraphrase:
+      - how much yarn do i need for a sweater in size L with 5mm needles
+    crosslang:
+      - adapta este patrón de punto a la talla M, el jersey me queda corto
+  survey-insights:
+    direct:
+      - analyze the survey we sent to customers in may
+      - what are the main insights of this survey export
+      - 340 survey responses in a csv, group the open answers
+    paraphrase:
+      - read what people answered in the questionnaire and find the themes, with quotes
+    crosslang:
+      - analiza las respuestas de la encuesta de satisfacción
+    long:
+      - >-
+        we closed the survey on sunday and i have the export here, around six hundred responses,
+        some of them half empty. clean it first, then group what people wrote in the open
+        questions, compare new customers with old ones and give me the five insights i should show
+        to the board, with one or two real quotes for each
+  split-expenses:
+    direct:
+      - split the expenses of the weekend between the four of us
+      - i have the expenses of our flat for october, split them
+      - expenses are in this sheet, two people didn't join the dinner, split fairly
+    paraphrase:
+      - who owes whom after the trip? receipts are in the folder
+      - time to settle up with my flatmates
+    crosslang:
+      - reparte los gastos del piso entre los tres y dime quién debe a quién
+    long:
+      - >-
+        we were five in the mountain house and everybody paid something, i put all the receipts in
+        the folder but ana only stayed one night and luis brought the food from home. split the
+        expenses in a way that makes sense, tell me how much each one has to pay and to whom, with
+        as few transfers as possible
+  rename-photos:
+    direct:
+      - rename all my photos by date
+      - sort these photos into folders, one per trip
+      - i have 9000 photos with names like IMG_2031, rename them
+    paraphrase:
+      - my camera roll is a mess, find the duplicates and order it by place
+    crosslang:
+      - ordena las fotos del móvil por fecha y quita las repetidas
+  calcular-presupuesto-reforma:
+    direct:
+      - calcula el presupuesto para reformar el baño
+      - hazme un presupuesto de la reforma de la cocina, 12 metros
+      - cuánto costaría la reforma de un baño pequeño
+      - este presupuesto de reforma me parece caro, compruébalo
+    paraphrase:
+      - quiero cambiar la bañera por una ducha y alicatar, qué me va a costar con mano de obra
+    crosslang:
+      - estimate how much it costs to renovate a small bathroom, with labour and tax
+    long:
+      - >-
+        mira, queremos hacer la reforma del baño antes del verano y antes de llamar a nadie quiero
+        tener una idea de lo que cuesta. son cinco metros, hay que quitar la bañera, cambiar las
+        tuberías y poner azulejos nuevos. hazme un presupuesto por partidas con los materiales y
+        la mano de obra aparte y dime dónde se puede ahorrar
+  redactar-acta-reunion:
+    direct:
+      - redacta el acta de la reunión de ayer
+      - tengo la grabación de la reunión, saca el acta
+      - pásame a limpio el acta con los acuerdos y las votaciones
+    paraphrase:
+      - con estas notas deja por escrito asistentes, acuerdos y quién se encarga de cada cosa
+    crosslang:
+      - write the minutes of yesterday's meeting with attendees and votes
+    long:
+      - >-
+        acabamos de terminar la reunión del club y te dejo aquí mis notas, que están un poco
+        desordenadas. necesito que redactes el acta para mandarla esta noche, con quién ha venido,
+        lo que se ha votado y lo que tiene que hacer cada uno antes de marzo, y si falta algún
+        dato me lo preguntas en vez de inventarlo
+  convocar-junta-vecinos:
+    direct:
+      - convoca la junta de vecinos para el 15 de enero
+      - escribe la convocatoria de la junta, hay que votar el ascensor
+      - los vecinos quieren una junta extraordinaria, prepárala
+    paraphrase:
+      - hay que avisar a los propietarios de la votación, con primera y segunda convocatoria
+    crosslang:
+      - call the owners meeting of my building, we have to vote on the lift
+  preparar-clase-yoga:
+    direct:
+      - prepara una clase de yoga de 60 minutos para principiantes
+      - necesito una clase de yoga suave para embarazadas
+      - dame ideas para la clase de yoga del jueves, con foco en la espalda
+    paraphrase:
+      - prepárame la sesión del martes, posturas de pie y relajación larga
+    crosslang:
+      - plan a one hour yoga class for beginners
+  diagnosticar-planta:
+    direct:
+      - qué le pasa a mi planta? tiene las hojas amarillas
+      - la planta del salón se está muriendo, te paso una foto
+      - a esta planta le han salido manchas marrones
+    paraphrase:
+      - el ficus pierde hojas y la tierra está siempre mojada, será exceso de riego?
+    crosslang:
+      - my monstera has yellow leaves and small bugs, what is wrong with it
+  ficha-cata-vino:
+    direct:
+      - rellena la ficha de este vino, un ribera de 2018
+      - apunta la cata del vino de anoche
+      - hazme la ficha de cata del albariño que probamos
+    paraphrase:
+      - ayer probé un tinto con mucha madera y fruta negra, buena nariz y boca larga, apúntalo
+    crosslang:
+      - fill in the tasting sheet for the wine we had yesterday
+  plan-maraton:
+    direct:
+      - hazme un plan para correr un maratón en octubre
+      - quiero bajar de 1:45 en la media maratón, qué plan sigo
+      - ajusta el plan del maratón, esta semana no he podido entrenar
+      - me quedan 6 semanas para el maratón y vengo de una lesión
+    paraphrase:
+      - qué ritmos llevo en las series y en la tirada larga para la carrera de abril
+    crosslang:
+      - build a training plan for my first marathon
+    long:
+      - >-
+        hola, me he apuntado al maratón de valencia y es el primero que hago. ahora corro tres
+        días por semana, unos treinta kilómetros en total, y los domingos puedo salir más rato.
+        hazme un plan de entrenamiento por semanas hasta diciembre que no me rompa las rodillas y
+        explícame a qué ritmo tengo que ir cada día
+  control-colmenas:
+    direct:
+      - apunta la revisión de las colmenas de hoy
+      - la colmena 3 no tiene reina, qué hago
+      - cuántas colmenas traté de varroa en septiembre
+    paraphrase:
+      - vengo de ver las abejas, hay mucha cría y dos cuadros de miel
+    crosslang:
+      - log today's inspection of the beehives, hive 2 has no queen
+negative:
+  chat:
+    - hello there
+    - great, thank you so much
+    - go on
+    - no, undo that
+    - stop, that is not what i asked
+    - why?
+    - can you repeat the last part
+    - how old is the universe
+    - what's a good name for a cat
+    - which is faster, a cheetah or a falcon
+    - give me three facts about iceland
+    - i'm bored, suggest something
+    - buenas
+    - muchas gracias, ya está
+    - adelante
+    - para, eso no es
+    - otra vez, por favor
+    - y eso por qué?
+    - me gusta, déjalo así
+    - no lo entiendo, dame un ejemplo
+    - cuántos habitantes tiene noruega
+    - qué significa procrastinar
+    - quién pintó las meninas
+    - recomiéndame una serie corta
+    - estoy cansado, lo dejamos para mañana
+    - cuánto es el 21% de 340
+  coding:
+    - write a function that validates emails
+    - the api returns 500 when the body is empty
+    - move the constants to a config file
+    - why is this component rendering twice
+    - add type hints to this module
+    - make the header sticky on scroll
+    - delete the unused imports
+    - cache the result of this call for 5 minutes
+    - the websocket disconnects after a minute
+    - bump the version and tag it
+    - convert this class to a dataclass
+    - explain this stack trace
+    - corrige el bug del carrito
+    - pon tests a esta función
+    - el servidor no arranca, mira el log
+    - cambia el color del botón a verde
+    - instala las dependencias y arranca el proyecto
+    - separa este fichero en dos módulos
+    - haz que la tabla se pueda ordenar
+    - documenta las variables de entorno
+    - borra las ramas que ya están fusionadas
+    - la api devuelve la fecha en otro formato
+  common_words:
+    - make a plan before you start
+    - what changed since the last version
+    - write down the steps so i can repeat them
+    - group these items by size
+    - sort the list by date
+    - what is the date of the next meeting
+    - how many people use this every day
+    - find the material i sent you last week
+    - put everything into one folder
+    - keep the text under 60 words
+    - work out the total and tell me the number
+    - who should i ask about this
+    - haz un plan y me lo enseñas
+    - calcula el total de la columna b
+    - apunta esto para mañana
+    - prepara la reunión del lunes
+    - qué semana es la entrega
+    - ordena esto por fecha
+    - pásame una foto de cómo queda
+    - rellena los campos que faltan
+    - cuánto tiempo nos queda de sesión
+    - deja constancia de los acuerdos en el readme
+    - qué nivel de detalle necesitas
+    - dame un presupuesto de tokens para esta tarea
+  near_miss:
+    - add a release branch and protect it
+    - release the lock when the worker finishes
+    - the label of the input is not aligned
+    - add the bug label to these issues
+    - use the strategy pattern here instead of the switch
+    - find every file that matches this pattern
+    - which design pattern fits a plugin system
+    - the database connection pool is exhausted
+    - back up the database every night
+    - dump the database and open it in a viewer
+    - split the string by commas
+    - split this pull request in two
+    - rename the photo field to avatar in the model
+    - the photos endpoint returns the wrong content type
+    - add a survey link to the footer
+    - the expenses page crashes when there is no data
+    - la clase usuario tiene demasiadas responsabilidades
+    - crea una clase abstracta para los repositorios
+    - añade un método a la clase cliente
+    - la planta baja del plano sale girada en el visor 3d
+    - el plan de la semana es acabar la api
+    - qué plan de precios tiene el hosting
+    - convoca el webhook cuando se cree un pedido
+    - reforma el módulo de pagos para que sea más simple
+    - el acta de nacimiento, dónde se pide?
+    - guarda la ficha del producto en la base de datos
+    - la ficha de cliente no carga las fotos
+    - junta estos dos ficheros en uno
+    - controla que no entren valores negativos
+    - pon una foto de una abeja en la portada de la web
+  long:
+    - >-
+      Before we continue I want to leave things tidy. Close the branches we no longer need, write
+      down what changed in this version and check that the notes in the readme are still true. There
+      is a table with sizes and dates that nobody has updated since spring. When you have the plan,
+      show it to me, and only then start with the changes, one step at a time, with a rollback in
+      case something goes wrong in production.
+    - >-
+      We need a page where people can see the photos of each place and leave a comment. Keep it
+      simple: a grid, a detail view and a form. Group the pictures by date, show the camera data
+      only if the user opens the detail, and limit the text to a few words. The database already
+      has a table for places. Write the tests first and tell me if any of this is going to be slow.
+    - >-
+      I sent you an export with everything customers have written to us this year. Some rows are
+      empty and others are repeated. I do not need a report, only a script that cleans the file,
+      keeps one row per person and saves the result in another folder. It has to work again next
+      month with a new export, so do not hardcode the names, and print how many rows it removed.
+    - >-
+      Vamos a dejar el proyecto listo para que lo coja otra persona. Escribe cómo se arranca, qué
+      tareas quedan pendientes y quién es responsable de cada una. Las notas de la última reunión
+      están en la carpeta docs, junto con el orden en que habíamos pensado hacer las cosas. Si ves
+      algo que ya no es verdad, quítalo. Cuando acabes, pásame el enlace y lo reviso con calma por
+      la tarde.
+    - >-
+      La aplicación va bien pero en el móvil se ve pequeña. Sube el tamaño de la letra, deja más
+      aire entre las fichas y pon la foto a la izquierda. El gráfico de la semana no se entiende:
+      prueba con barras y con los días en el eje de abajo. Antes de tocar los colores enséñame dos
+      opciones, una clara y otra oscura, y me quedo con la que se lea mejor desde lejos.
+    - >-
+      Te cuento el problema: cada noche se lanza un proceso que calcula los totales, y desde el
+      martes tarda el doble. No hemos cambiado el código, pero sí ha crecido la tabla de clientes.
+      Mira el plan de la consulta, comprueba si falta un índice y calcula cuánto ganaríamos. Si la
+      solución necesita parar el servicio, dímelo antes, porque hay gente trabajando hasta las
+      once.

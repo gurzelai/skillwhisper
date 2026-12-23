@@ -1,0 +1,342 @@
+# Cases used to adjust the matcher. Positive prompts sit under the skill they should bring up:
+#   direct     name the topic of the skill
+#   paraphrase ask for the same thing with other words
+#   crosslang  are written in the other language
+#   long       bury the request in a dictated message
+positive:
+  scale-recipe:
+    direct:
+      - scale this lasagna recipe to 12 servings
+      - i have a recipe for 4 people, how do i adjust it for 10?
+      - can you convert the recipe from cups to grams and double it
+      - recipe is for a 20cm pan but mine is 26, fix the quantities
+    paraphrase:
+      - we'll be 15 at dinner and this curry serves 4, how much of everything do i need
+    crosslang:
+      - tengo una receta de bizcocho para 6 y somos 14, ajusta las cantidades
+    long:
+      - >-
+        ok so this saturday we have the whole family over, sixteen people in total, and i want to
+        cook the moussaka from the blue book. the recipe is written for six servings and in
+        ounces. work out the quantities for everyone in grams, and tell me if i need two pans or
+        if one big one will do and how long it should stay in the oven
+  write-postmortem:
+    direct:
+      - write the postmortem for yesterday's checkout incident
+      - we need a postmortem of the redis failure, logs are in /tmp/redis.log
+      - postmortem please, the alerts started at 02:14
+    paraphrase:
+      - document the outage from this morning, timeline and root cause
+      - what happened last night with the payments cluster? put it in writing for the team
+    crosslang:
+      - escribe el postmortem de la caída de ayer
+    long:
+      - >-
+        the api was down between 9:10 and 9:50 today because a certificate expired and nobody saw
+        the alerts. the logs are in the incidents folder and the conversation of the team is
+        pasted below. please write a postmortem with the timeline, the impact on customers and the
+        action items, without blaming anyone, i have to send it to my manager this afternoon
+  translate-subtitles:
+    direct:
+      - translate these subtitles to french
+      - i need the subtitles of this documentary in english, they're in korean
+      - can you translate the srt file into german
+    paraphrase:
+      - the captions of the course are only in italian, put them in english too
+    crosslang:
+      - traduce los subtitulos de la peli al español
+  sync-subtitles:
+    direct:
+      - the subtitles are 3 seconds late, fix them
+      - subtitles go out of sync after the first ad break
+      - shift the srt by -1.5 seconds
+    paraphrase:
+      - text shows up before the actors speak, the timing of the srt is wrong
+    crosslang:
+      - los subtitulos van adelantados dos segundos respecto al video
+  flashcard-maker:
+    direct:
+      - make flashcards from this chapter
+      - turn these 40 german verbs into flashcards for anki
+      - i want a flashcard deck with the vocabulary of lesson 5
+    paraphrase:
+      - make cards from this article so i can memorize the new words
+      - build me an anki deck out of my lecture notes
+    crosslang:
+      - hazme tarjetas de anki con este vocabulario de aleman
+  accessibility-audit:
+    direct:
+      - run an accessibility audit on the landing page
+      - check the accessibility of the signup form
+      - is our pricing page accessible with a keyboard?
+    paraphrase:
+      - does this page pass wcag? contrast looks low to me
+      - screen reader users can't reach the menu, review focus order and aria roles
+    crosslang:
+      - audita la accesibilidad de la home, sobre todo el contraste
+    long:
+      - >-
+        next month a public administration will start using our booking page and they asked us for
+        proof that it is usable by everyone. do an accessibility audit of the page, look at the
+        contrast, the keyboard navigation and the alt text of the pictures, and give me the fixes
+        in order so the team can start with the worst ones
+  seed-planner:
+    direct:
+      - which seeds should i start in march?
+      - make me a seed calendar for a small raised bed
+      - plan my seeds for the spring garden, zone 8
+    paraphrase:
+      - what can i sow in the vegetable garden now that the garlic is out
+      - when do i transplant tomatoes and what are good companion plants
+    crosslang:
+      - que siembro en el huerto en abril
+  quote-3d-print:
+    direct:
+      - quote this 3d print for a customer, 20 pieces in petg
+      - how much should i charge for a 3d print of this stl
+      - give me a quote for printing the bracket, 14 hours of machine
+    paraphrase:
+      - price for making 5 of these in pla? the file is part.stl, count filament and margin
+    crosslang:
+      - cuanto cobro por imprimir en 3d esta pieza, el stl pesa 80 gramos
+  revisar-contrato-alquiler:
+    direct:
+      - revísame el contrato de alquiler que me ha mandado la inmobiliaria
+      - mira este contrato de alquiler a ver si hay algo raro
+      - me suben el alquiler un 8%, ¿lo permite el contrato?
+      - échale un ojo al contrato del piso antes de que firme
+    paraphrase:
+      - ¿puedo firmar esto? el casero pide dos meses de fianza y tres años de permanencia
+      - en el arrendamiento pone que los gastos de comunidad los pago yo, es legal?
+    crosslang:
+      - review my rental contract, it is in spanish, is the deposit clause legal?
+    long:
+      - >-
+        hola, me han pasado hoy el contrato de alquiler del piso que vimos el sábado y tengo que
+        contestar mañana. léelo entero con calma y dime si la fianza que piden es normal, qué pasa
+        si me voy antes de tiempo y quién paga las averías. si hay alguna cláusula rara me la
+        señalas y me escribes cómo pedir que la quiten
+  redactar-anuncio-piso:
+    direct:
+      - escribe un anuncio para vender el piso de mi abuela
+      - hazme el anuncio del piso, 80 metros, dos habitaciones y balcón
+      - mejora este anuncio de piso que no llama nadie
+    paraphrase:
+      - quiero poner en alquiler la vivienda en un portal inmobiliario, prepara título y descripción
+    crosslang:
+      - write the listing to sell my flat, two bedrooms and a terrace
+  crear-menu-semanal:
+    direct:
+      - hazme el menú de la semana que viene
+      - menu semanal para cuatro, uno es celiaco
+      - necesito un menú para esta semana con lo que hay en la nevera
+    paraphrase:
+      - qué cenamos esta semana? que sea rápido
+      - prepárame la lista de la compra y las cenas de lunes a viernes, aprovechando sobras
+    crosslang:
+      - plan the family meals for the week with a shopping list
+    long:
+      - >-
+        vale, el lunes empezamos otra vez con el cole y no quiero estar pensando cada noche qué
+        hacer. prepárame un menú para toda la semana, comidas y cenas, que el pequeño no come
+        pescado y el jueves llegamos tarde los dos. mira de aprovechar las sobras del domingo y al
+        final me pones la lista de la compra por secciones
+  comparar-tarifas-luz:
+    direct:
+      - compárame tarifas de luz con esta factura
+      - qué tarifa de la luz me conviene si pongo la lavadora de noche
+      - me ha llegado una factura de luz de 140 euros, hay tarifas mejores?
+    paraphrase:
+      - pago demasiado de electricidad, mira la potencia contratada y el consumo
+    crosslang:
+      - compare electricity plans using my last bill
+    long:
+      - >-
+        a ver, te paso la última factura de la luz porque este mes nos han cobrado muchísimo y no
+        entiendo por qué. mira qué potencia tenemos, a qué horas gastamos más y compara con otras
+        tarifas que haya ahora, y me dices cuánto nos ahorraríamos al año si cambiamos de
+        compañía, que yo con esto me pierdo
+  generar-examen:
+    direct:
+      - genera un examen de 20 preguntas del tema 4
+      - hazme un examen tipo test con estos apuntes
+      - quiero un examen de biología de segundo de bachillerato
+      - prepárame dos exámenes distintos para que no copien
+    paraphrase:
+      - sácame preguntas del tema 3 para practicar, con las respuestas al final
+      - monta un simulacro con los apuntes de derecho
+    crosslang:
+      - make a multiple choice exam from these notes
+  notas-podcast:
+    direct:
+      - saca las notas del podcast de esta semana
+      - ya está la transcripción del podcast, prepara notas y capítulos
+      - notas del episodio 42 del podcast
+    paraphrase:
+      - hazme el resumen del episodio con los minutos de cada capítulo y los enlaces
+    crosslang:
+      - write the show notes for the last podcast episode
+  arbol-genealogico:
+    direct:
+      - añade a mi bisabuelo al árbol genealógico
+      - sigue con el árbol genealógico por la rama de mi madre
+      - busca datos para el arbol de la familia, he encontrado una partida de bautismo
+    paraphrase:
+      - encuentra a mis antepasados en los registros parroquiales de 1850
+    crosslang:
+      - find my ancestors in the parish records and update the family tree
+  responder-resenas:
+    direct:
+      - responde a esta reseña de una estrella
+      - tengo 12 reseñas nuevas en google sin contestar
+      - cómo contesto a una reseña falsa de un cliente que no existe
+    paraphrase:
+      - un cliente se ha quejado en google de que el paquete llegó roto, contéstale con buen tono
+    crosslang:
+      - reply to this bad google review from a customer
+negative:
+  chat:
+    - hi
+    - thanks, that worked
+    - ok do it
+    - continue
+    - yes, go ahead and push
+    - what do you think?
+    - explain it to me like i'm new to this
+    - are you sure? check it again
+    - what time is it in tokyo
+    - tell me a joke about programmers
+    - who won the world cup in 1998
+    - what is the difference between tcp and udp
+    - recommend me a good science fiction book
+    - i have a headache, what can i take
+    - hola
+    - gracias, perfecto
+    - sigue
+    - vale, hazlo
+    - y ahora qué falta?
+    - no me convence, prueba otra cosa
+    - explícamelo más sencillo
+    - qué opinas de esto?
+    - cuál es la capital de mongolia
+    - cuéntame un chiste malo
+    - qué tiempo hace mañana en sevilla
+    - cómo se dice paraguas en italiano
+    - recuérdame qué hicimos ayer
+    - dime algo interesante sobre los pulpos
+  coding:
+    - fix the failing login test
+    - add pagination to the orders endpoint
+    - why does this function return none
+    - refactor the user service into smaller files
+    - rename the variable total to amount everywhere
+    - the build is broken after the last merge
+    - upgrade react to version 19
+    - add a loading spinner to the submit button
+    - write a regex for spanish phone numbers
+    - set up a github action that runs the linter
+    - how do i revert the last commit without losing the changes
+    - the docker container exits with code 137
+    - arregla el error de la pantalla de login
+    - añade un botón para exportar a csv
+    - por qué falla este test en ci
+    - sube la versión de python a 3.13
+    - crea un endpoint para borrar usuarios
+    - la consulta tarda 8 segundos, mejórala
+    - pasa este script de bash a python
+    - haz commit de los cambios
+    - revisa el código y dime si ves algún fallo
+    - pon los textos de la web en español
+  common_words:
+    - make a list of the files changed this week
+    - review this and give me your opinion
+    - prepare a summary of the document for the customer
+    - write a short text to thank the team
+    - compare these two options and pick one
+    - how much does the pro plan cost per month
+    - check the price of the domain
+    - what are the next steps of the plan
+    - create a new file with the notes from today
+    - translate this sentence to english
+    - give me the prioritized list of fixes
+    - escribe un correo para el cliente
+    - prepara la lista de cosas para el viernes
+    - revisa este texto antes de mandarlo
+    - compara las dos versiones
+    - hazme un resumen de esta semana
+    - busca en internet cuánto cuesta un teclado mecánico
+    - qué gastos hemos tenido este mes
+    - pon un título mejor a la página
+    - dame ideas de regalos para mi familia
+    - apunta en notas que mañana llamo al banco
+    - cuánto consumo de tokens llevamos esta semana
+    - responde a este mensaje de mi jefe
+    - genera un informe con los datos del mes
+  near_miss:
+    - the recipe component does not render when the list is empty
+    - add a recipe table to the schema with a foreign key to users
+    - that is a recipe for disaster, let's not deploy on friday
+    - the video player freezes when i seek, fix the timing bug
+    - add an audit log table to the database
+    - set the random seed so the tests are reproducible
+    - seed the database with fake users
+    - print the value of the 3 variables in the loop
+    - remove the print statements from the script
+    - wrap the string in single quotes
+    - add an accessible label to the icon button
+    - the sync job between both databases runs twice
+    - split the audio processing into its own module
+    - show the reviews count next to the product
+    - parse the subtitle property of the card component
+    - add a flash message when the form is saved
+    - el menú lateral no se abre en el móvil
+    - añade una opción al menú de ajustes
+    - el contrato de la api ha cambiado, actualiza los tipos
+    - revisa el contrato del smart contract en solidity
+    - pon el modo oscuro, tanta luz me molesta
+    - dibuja el árbol de carpetas del proyecto
+    - recorre el árbol binario en orden inverso
+    - guarda las notas de la reunión en docs
+    - el anuncio de google ads no convierte, mira la landing
+    - qué piso pusieron a la torre en el videojuego, el 3 o el 4
+    - me duele la espalda después de un examen médico, es normal?
+    - examina este fichero y dime qué hace
+    - la factura del servidor ha subido, qué instancia sobra
+    - valida las tarifas de envío en el carrito
+  long:
+    - >-
+      I want you to go through the whole repository and tell me what is left before we can ship.
+      Look at the open tasks, the failing tests and the notes in the docs folder. The timing of the
+      launch matters because a customer is waiting, so give me a prioritized list, estimate the
+      hours for each part and say what we could split into a second version. Do not change any file
+      yet, I only want to understand where we are.
+    - >-
+      The page takes about six seconds to load on a phone. I looked at the network tab and there
+      are three requests that wait for each other, plus a very large video in the header. Review
+      the order in which we load things, keep the text visible from the start and check that the
+      menu still works with the keyboard after your changes. When you finish run the tests and
+      write what you did in the changelog.
+    - >-
+      Context for the new session: the backend is a small FastAPI service with a Postgres
+      database, and the front is a static page. Yesterday we changed how sessions expire and since
+      then some users are logged out at random. The logs show a clock difference between the two
+      machines. Find the root cause, propose a fix and add a test for it. If you need the history
+      of the change, it is in the last four commits.
+    - >-
+      Quiero que revises toda la web antes de enseñarla. Mira los textos, que no haya faltas, que
+      los títulos tengan sentido y que las fotos no pesen demasiado. En la página de precios falta
+      explicar qué incluye cada plan y los gastos de envío. Prepara una lista con lo que cambiarías,
+      ordenada por importancia, y no toques nada hasta que te diga que sí. La reunión con el
+      cliente es el jueves por la mañana.
+    - >-
+      He estado pensando en lo del otro día y creo que lo estamos complicando. La familia lo va a
+      usar desde el móvil, así que con una pantalla sencilla y una lista sobra. Quita el menú de
+      arriba, deja un solo botón grande y guarda los datos en local. Si más adelante hace falta
+      un servidor ya lo veremos. Prepara primero un boceto y, cuando lo vea, seguimos con el código
+      y con las pruebas.
+    - >-
+      Resumen de lo hecho hoy: hemos cambiado el formulario de registro, el correo de bienvenida y
+      la plantilla de la factura. Falta comprobar que el cliente recibe el correo, que la fecha sale
+      en su idioma y que el total cuadra con los datos del mes. También hay que mirar por qué la
+      semana pasada se enviaron dos veces algunos mensajes. Empieza por eso y dime qué encuentras
+      antes de cambiar nada.
