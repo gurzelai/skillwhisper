@@ -45,7 +45,7 @@ Writes go through a temp file and a rename, and a symlinked `SKILL.md` stays a s
 | Finding | Rule |
 |---|---|
 | `copy` | Same name and same content. Tags, line endings and outer blank lines do not count. |
-| `same-name` | Same name, different content: a copy that drifted, or two unrelated skills. The share of common description words tells which. |
+| `same-name` | Same name, different content: a copy that drifted, or two unrelated skills. The share of common description words tells which; it is left out when a description is too short to compare. |
 | `similar` | Different names whose descriptions share at least 60% of their words, compared by stem like the prompt hook does. |
 
 Only the `SKILL.md` is compared, not the scripts next to it. A finding must include a global or project skill, because nothing can be done about two plugins that look alike. Descriptions of fewer than 5 meaningful words are not compared, and neither are two languages: a translated skill is not found. The 60% comes from 377 real skills, mostly from plugin catalogs: 19 of 70,876 pairs reach it, all of them variants of one skill (Android and iOS) or skills with the same job, while pairs that only share a template start to appear just above 50%.

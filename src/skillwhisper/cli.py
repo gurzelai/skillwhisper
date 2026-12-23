@@ -125,10 +125,10 @@ def cmd_similar(args: argparse.Namespace, home: Path) -> int:
     if not findings:
         print("no repeated or similar skills found")
     for f in findings:
-        alike = f"descriptions {f.alike:.0%} alike"
+        alike = "" if f.alike is None else f"descriptions {f.alike:.0%} alike"
         title = {
             similar.COPY: "same content",
-            similar.SAME_NAME: f"same name, different content ({alike})",
+            similar.SAME_NAME: "same name, different content" + (f" ({alike})" if alike else ""),
             similar.SIMILAR: alike,
         }[f.kind]
         print(clean(f"{' / '.join(dict.fromkeys(s.name for s in f.skills))}: {title}"))

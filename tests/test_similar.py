@@ -64,11 +64,19 @@ def test_other_metadata_is_content(tmp_path: Path) -> None:
 
 
 def test_same_name_with_other_content(tmp_path: Path) -> None:
-    make(skills_of(tmp_path, "app"), "deploy", "Build the image and push it to the registry")
-    make(skills_of(tmp_path, "blog"), "deploy", "Publish static pages with rsync over ssh")
+    make(
+        skills_of(tmp_path, "app"),
+        "deploy",
+        "Build the container image, tag it and push it to the registry",
+    )
+    make(
+        skills_of(tmp_path, "blog"),
+        "deploy",
+        "Publish the static pages of the blog with rsync over ssh",
+    )
     found = find_similar(scanned(tmp_path))
     assert summary(found) == [(SAME_NAME, ["app", "blog"])]
-    assert found[0].alike < 0.2
+    assert found[0].alike is not None and found[0].alike < 0.2
 
 
 def test_two_copies_and_a_changed_one(tmp_path: Path) -> None:
@@ -136,7 +144,40 @@ def test_broken_files_are_compared_as_text(tmp_path: Path) -> None:
         make(skills_of(tmp_path, project), "invoice").write_text(text)
     found = find_similar(scanned(tmp_path))
     assert summary(found) == [(COPY, ["app", "blog"]), (SAME_NAME, ["app", "blog", "shop"])]
-    assert found[1].alike == 0.0
+    assert found[1].alike == 1.0  # none of them has a description
+
+
+def test_files_in_another_encoding_are_compared_byte_by_byte(tmp_path: Path) -> None:
+    for project, body in (("app", b"a\xf1o"), ("blog", b"a\xfao"), ("shop", b"a\xf1o")):
+        file = make(skills_of(tmp_path, project), "invoice")
+        file.write_bytes(file.read_bytes() + body)
+    found = find_similar(scanned(tmp_path))
+    assert summary(found) == [(COPY, ["app", "shop"]), (SAME_NAME, ["app", "blog", "shop"])]
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "alike"),
+    [
+        ("合同审查与风险提示", "合同审查与风险提示", 1.0),
+        ("合同审查与风险提示", "生成修改建议", None),
+        ("Deploy the app", "Release the site", None),
+    ],
+)
+def test_same_name_with_descriptions_that_cannot_be_compared(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    first: str,
+    second: str,
+    alike: float | None,
+) -> None:
+    make(skills_of(tmp_path, "app"), "deploy", first, body="One.")
+    make(skills_of(tmp_path, "blog"), "deploy", second, body="Two.")
+    (found,) = find_similar(scanned(tmp_path))
+    assert (found.kind, found.alike) == (SAME_NAME, alike)
+    monkeypatch.setenv("SKILLWHISPER_HOME", str(tmp_path))
+    assert main(["similar"]) == 0
+    assert ("alike" in capsys.readouterr().out) == (alike is not None)
 
 
 def test_files_deleted_since_the_scan_are_left_out(tmp_path: Path) -> None:
