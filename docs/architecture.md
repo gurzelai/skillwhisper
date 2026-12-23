@@ -38,11 +38,23 @@ Edits change only the `tags` line; the rest of the file is preserved byte for by
 
 Writes go through a temp file and a rename, and a symlinked `SKILL.md` stays a symlink.
 
+## Repeated skills
+
+`similar` reads the index and the `SKILL.md` files that share a name, and reports three things:
+
+| Finding | Rule |
+|---|---|
+| `copy` | Same name and same content. Tags, line endings and outer blank lines do not count. |
+| `same-name` | Same name, different content: a copy that drifted, or two unrelated skills. The share of common description words tells which; it is left out when a description is too short to compare. |
+| `similar` | Different names whose descriptions share at least 60% of their words, compared by stem like the prompt hook does. |
+
+Only the `SKILL.md` is compared, not the scripts next to it. A finding must include a global or project skill, because nothing can be done about two plugins that look alike. Descriptions of fewer than 5 meaningful words are not compared, and neither are two languages: a translated skill is not found. The 60% comes from 377 real skills, mostly from plugin catalogs: 19 of 70,876 pairs reach it, all of them variants of one skill (Android and iOS) or skills with the same job, while pairs that only share a template start to appear just above 50%.
+
 ## Dashboard
 
 Binds to `127.0.0.1`. It checks the `Host` and `Origin` headers and requires a per-session token on every write, so another website cannot edit your tags. Repeated `Host`, `Origin` or token headers are refused, and a client that stalls is cut off after 10 seconds. The API accepts index IDs, never paths, and only the four files of `static/` are served, from a fixed list.
 
-The page is plain HTML, CSS and JavaScript modules, with no build step and no external resources. The Content-Security-Policy forbids inline code, and `markdown.js` renders a `SKILL.md` by creating DOM nodes, never by parsing HTML, because the file may come from a third party.
+The page is plain HTML, CSS and JavaScript modules, with no build step and no external resources. The Content-Security-Policy forbids inline code, and `markdown.js` renders a `SKILL.md` by creating DOM nodes, never by parsing HTML, because the file may come from a third party. Tested in Chromium and Firefox; not tested in Safari.
 
 ## Hooks
 
@@ -81,6 +93,7 @@ Most of what is still missed is written in a different language from the skill (
 |---|---|
 | `scanner.py` | Find and parse `SKILL.md` files, read and write the index |
 | `store.py` | Load, refresh and search the index |
+| `similar.py` | Find copied and very similar skills |
 | `tags.py` | Validate tags and edit the frontmatter |
 | `suggest.py`, `wordlists.py` | The prompt hook and the words it ignores |
 | `dashboard.py`, `static/` | Local web UI |

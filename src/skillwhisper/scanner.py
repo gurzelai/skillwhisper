@@ -65,7 +65,7 @@ def index_path(home: Path) -> Path:
     return home / ".claude" / "skillwhisper" / "index.json"
 
 
-def _parse_frontmatter(text: str) -> tuple[dict[str, Any] | None, str | None]:
+def parse_frontmatter(text: str) -> tuple[dict[str, Any] | None, str | None]:
     """Return (mapping, None) or (None, problem)."""
     match = FRONTMATTER_RE.match(text.lstrip("﻿").replace("\r\n", "\n"))
     if not match:
@@ -98,7 +98,7 @@ def _build_skill(path: Path, real: Path, source: str, project: str | None) -> Sk
     try:
         raw = real.read_bytes()
         sha = hashlib.sha256(raw).hexdigest()
-        data, problem = _parse_frontmatter(raw.decode("utf-8"))
+        data, problem = parse_frontmatter(raw.decode("utf-8"))
     except UnicodeDecodeError:
         data, problem = None, "file is not valid UTF-8"
     except OSError as exc:

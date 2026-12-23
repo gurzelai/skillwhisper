@@ -46,6 +46,7 @@ skillwhisper install
 skillwhisper dashboard                         # open http://127.0.0.1:8091
 skillwhisper search invoice pdf                # skills with both words, in any order
 skillwhisper list --tag finance                # filter by tag
+skillwhisper similar                           # skills copied or written twice
 skillwhisper tag analyze-vehicle shopping cars # add tags
 skillwhisper promote analyze-vehicle           # make a project skill global (symlink)
 ```
@@ -55,6 +56,7 @@ skillwhisper promote analyze-vehicle           # make a project skill global (sy
 | `scan [--root DIR] [--quiet]` | Rebuild the index. Runs automatically at session start and when the index is missing. |
 | `list [--tag T] [--source S] [--untagged] [--problems] [--json]` | List skills, optionally filtered. `--problems` shows malformed `SKILL.md` files. |
 | `search WORD... [--json]` | Find skills whose name, tags or description contain every word (accents and case are ignored). |
+| `similar [--json]` | Report copied skills, skills that share a name and skills with almost the same description. Never changes a file. |
 | `tags` | List all tags with their counts. |
 | `tag SKILL TAG...` / `untag SKILL TAG...` | Add or remove tags, by skill name or index id. |
 | `promote SKILL` | Make a project skill available globally through a symlink. |
@@ -75,6 +77,17 @@ metadata:
 ```
 
 Tags are normalized to lowercase ASCII (`^[a-z0-9][a-z0-9-]*$`, up to 30 characters, up to 10 per skill). Tags on disk that break these rules are ignored when reading and dropped on the next edit, so they can never block you.
+
+### Repeated skills
+
+```
+$ skillwhisper similar
+release-notes: same content
+  3f0c1b7a92de  project  mobile-app  /home/me/projects/mobile-app/.claude/skills/release-notes/SKILL.md
+  a81d44e0c35b  project  web-app  /home/me/projects/web-app/.claude/skills/release-notes/SKILL.md
+```
+
+Tags do not count as a difference, and a promoted skill is not a duplicate: it is one file with a symlink. Skills of plugins and claude.ai appear only when they repeat one of yours. To keep a single copy of a skill you use in several projects, delete the others and run `skillwhisper promote`.
 
 ### Sources and read-only skills
 
@@ -141,7 +154,6 @@ Tags remain in your `SKILL.md` files.
 ## Roadmap
 
 - [ ] Support other agents that use `SKILL.md` (Codex, Gemini CLI, Cursor)
-- [ ] Detect duplicate and similar skills
 - [ ] Flag skills unused for months
 - [ ] Windows support
 

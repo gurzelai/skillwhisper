@@ -127,10 +127,10 @@ def test_uninstall_keeps_user_hook_in_same_group(home: Path) -> None:
 def test_shipped_skill_has_valid_frontmatter() -> None:
     from importlib import resources
 
-    from skillwhisper.scanner import _parse_frontmatter
+    from skillwhisper.scanner import parse_frontmatter
 
     text = resources.files("skillwhisper").joinpath("data/skillwhisper/SKILL.md").read_text("utf-8")
-    meta, error = _parse_frontmatter(text)
+    meta, error = parse_frontmatter(text)
     assert error is None and meta is not None and meta["name"] == "skillwhisper"
 
 
