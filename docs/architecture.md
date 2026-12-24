@@ -60,6 +60,7 @@ The page is plain HTML, CSS and JavaScript modules, with no build step and no ex
 
 - `SessionStart` refreshes the index. The hook is `async`, so it never delays the session; the first prompt may still use the previous index.
 - `UserPromptSubmit` scores the prompt against skill names, descriptions and tags with plain keyword matching (no LLM, no network; see [Matching](#matching)) and suggests at most one skill that Claude cannot already see, once per session. It never blocks: failures are logged to `~/.claude/skillwhisper/errors.log` and the hook exits cleanly. Set `SKILLWHISPER_SUGGEST=0` to turn it off.
+- Both run with `env -u PYTHONPATH`. Python imports from that variable first, so if it includes the current folder, a cloned repository could run code through the hook. `install` adds the prefix to hooks written by versions before 1.2.0.
 
 ### Matching
 

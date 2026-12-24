@@ -16,6 +16,9 @@ SKILL_NAME = "skillwhisper"
 MARKER = ".skillwhisper"  # proves the folder was installed by us
 PLUGIN_ENV = "SKILLWHISPER_PLUGIN"  # set by bin/skillwhisper, the launcher of the plugin
 PACKAGED_SKILL = Path(__file__).parent / "data" / SKILL_NAME
+# Python imports from PYTHONPATH first. If it includes the current folder, a hook would run code of
+# whatever repository the session is open in.
+CLEAN_ENV = ["env", "-u", "PYTHONPATH"]
 # (event, subcommand args, extra hook fields; timeout in seconds)
 HOOKS: list[tuple[str, list[str], dict[str, Any]]] = [
     # async: the scan must not delay the start of the session
@@ -29,17 +32,32 @@ def executable() -> str:
     return shutil.which("skillwhisper") or str(Path(sys.argv[0]).resolve())
 
 
-def _is_ours(handler: Any, args: list[str]) -> bool:
+def _split(handler: Any) -> list[str]:
     cmd = handler.get("command") if isinstance(handler, dict) else None
     if not isinstance(cmd, str):
-        return False
+        return []
     try:
-        parts = shlex.split(cmd)
+        return shlex.split(cmd)
     except ValueError:
-        return False
-    return (
-        len(parts) == len(args) + 1 and Path(parts[0]).name == "skillwhisper" and parts[1:] == args
-    )
+        return []
+
+
+def _is_clean(handler: Any) -> bool:
+    return _split(handler)[: len(CLEAN_ENV)] == CLEAN_ENV
+
+
+def _hook_exe(handler: Any, args: list[str]) -> Path | None:
+    """The skillwhisper executable this hook runs with `args`, or None if the hook is not ours."""
+    parts = _split(handler)
+    if _is_clean(handler):  # hooks written before 1.2.0 have no prefix
+        parts = parts[len(CLEAN_ENV) :]
+    if not parts or parts[1:] != args or Path(parts[0]).name != "skillwhisper":
+        return None
+    return Path(parts[0])
+
+
+def _is_ours(handler: Any, args: list[str]) -> bool:
+    return _hook_exe(handler, args) is not None
 
 
 def _load_settings(path: Path) -> dict[str, Any]:
@@ -108,7 +126,7 @@ def hook_installed(home: Path, args: list[str]) -> bool:
     settings = _load_settings(home / ".claude" / "settings.json")
     event = next(event for event, known, _ in HOOKS if known == args)
     return any(
-        _is_ours(handler, args) and Path(shlex.split(handler["command"])[0]).is_file()
+        (exe := _hook_exe(handler, args)) is not None and exe.is_file()
         for group in _event_groups(settings, event, create=False) or []
         if isinstance(group, dict) and isinstance(group.get("hooks"), list)
         for handler in group["hooks"]
@@ -125,6 +143,7 @@ def install(home: Path) -> list[str]:
     settings = _load_settings(settings_path)  # validate before touching anything
     if os.environ.get(PLUGIN_ENV) or plugin_enabled(settings):
         raise ValueError("the skillwhisper plugin already provides the hooks and the skill")
+    prefix = " ".join(CLEAN_ENV)
     exe = shlex.quote(executable())
     lines: list[str] = []
     for event, args, fields in HOOKS:
@@ -138,14 +157,16 @@ def install(home: Path) -> list[str]:
             if _is_ours(h, args)
         ]
         if ours:
-            # installed by an older version: add the fields it lacks, keep what the user set
-            outdated = [h for h in ours if fields.keys() - h.keys()]
+            # installed by an older version: add what it lacks, keep what the user set
+            outdated = [h for h in ours if fields.keys() - h.keys() or not _is_clean(h)]
             for h in outdated:
                 h.update({k: v for k, v in fields.items() if k not in h})
+                if not _is_clean(h):
+                    h["command"] = f"{prefix} {h['command']}"
             if outdated:
                 lines.append(f"updated {event} hook")
             continue
-        handler = {"type": "command", "command": f"{exe} {' '.join(args)}", **fields}
+        handler = {"type": "command", "command": f"{prefix} {exe} {' '.join(args)}", **fields}
         groups.append({"hooks": [handler]})
         lines.append(f"added {event} hook: {handler['command']}")
     if lines:

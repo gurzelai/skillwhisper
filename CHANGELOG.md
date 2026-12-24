@@ -1,9 +1,10 @@
 # Changelog
 
-## 1.2.0 (unreleased)
+## 1.2.0 (2026-12-24)
 
 - New: Skillwhisper can be installed as a Claude Code plugin, with one command and nothing else to set up but Python 3.10. `pipx` is still the way to have the command in your own terminal.
 - `install` stops with an explanation when the plugin is enabled, and the plugin gives no hints while the hooks of `install` are in place, so that no hint appears twice.
+- Security: with a `PYTHONPATH` that includes the current folder (`.`, or a trailing `:`), the hooks could run a Python file from the repository open in Claude Code. The hooks now ignore `PYTHONPATH`. Run `skillwhisper install` again to update an existing installation.
 
 ## 1.1.0 (2026-12-24)
 

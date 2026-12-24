@@ -1,6 +1,6 @@
 {
   "name": "skillwhisper",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Find, tag and resurface the Claude skills scattered across your machine.",
   "author": { "name": "gurzelai", "url": "https://github.com/gurzelai" },
   "homepage": "https://github.com/gurzelai/skillwhisper",
