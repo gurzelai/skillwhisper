@@ -104,10 +104,11 @@ def test_old_python_is_explained_but_never_disturbs_a_prompt(
     assert stop.value.code == code or str(code) in str(stop.value.code)
 
 
-def test_plugin_hint_steps_aside_when_install_added_the_hook(home: Path) -> None:
+@pytest.mark.parametrize("prefix", ["", "env -u PYTHONPATH "])  # before 1.2.0, and since then
+def test_plugin_hint_steps_aside_when_install_added_the_hook(home: Path, prefix: str) -> None:
     launch(home, "scan", "--quiet")
     exe = home / "my tools" / "skillwhisper"
-    handler = {"type": "command", "command": f"'{exe}' suggest"}
+    handler = {"type": "command", "command": f"{prefix}'{exe}' suggest"}
     write_settings(home, {"hooks": {"UserPromptSubmit": [{"hooks": [handler]}]}})
     exe.parent.mkdir()
     exe.touch()

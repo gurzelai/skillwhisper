@@ -1,4 +1,7 @@
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -8,6 +11,7 @@ from skillwhisper import install as inst
 from skillwhisper.cli import main
 
 EXE = "/opt/bin/skillwhisper"
+RUN = f"env -u PYTHONPATH {EXE}"
 
 
 @pytest.fixture
@@ -30,8 +34,8 @@ def backups(h: Path) -> list[Path]:
 def test_install_on_empty_home(home: Path) -> None:
     assert main(["install"]) == 0
     s = settings(home)
-    assert s["hooks"]["SessionStart"][0]["hooks"][0]["command"] == f"{EXE} scan --quiet"
-    assert s["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"] == f"{EXE} suggest"
+    assert s["hooks"]["SessionStart"][0]["hooks"][0]["command"] == f"{RUN} scan --quiet"
+    assert s["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"] == f"{RUN} suggest"
     assert (home / ".claude/skills/skillwhisper/SKILL.md").is_file()
     assert backups(home) == []  # nothing to back up
 
@@ -78,6 +82,50 @@ def test_install_makes_an_older_session_hook_async(
     [group] = settings(home)["hooks"]["SessionStart"]
     assert group["hooks"][0]["async"] is True and group["hooks"][0]["timeout"] == 99
     assert len(backups(home)) == 1
+
+
+@pytest.mark.parametrize("exe", [EXE, "'/opt/my tools/skillwhisper'"])
+def test_hooks_of_older_versions_are_recognised_and_protected(home: Path, exe: str) -> None:
+    main(["install"])
+    s = settings(home)
+    current = json.dumps(s)
+    for event, args in (("SessionStart", "scan --quiet"), ("UserPromptSubmit", "suggest")):
+        s["hooks"][event][0]["hooks"][0]["command"] = f"{exe} {args}"  # as 1.1.0 wrote it
+    path = home / ".claude/settings.json"
+    path.write_text(json.dumps(s))
+    assert main(["install"]) == 0
+    assert settings(home) == json.loads(current.replace(EXE, exe))  # same path, no second hook
+    path.write_text(json.dumps(s))
+    main(["uninstall"])
+    assert "hooks" not in settings(home)
+
+
+@pytest.mark.parametrize("pythonpath", [".", "/nowhere:"])
+def test_hooks_do_not_import_from_the_repository_of_the_session(
+    home: Path, monkeypatch: pytest.MonkeyPatch, pythonpath: str
+) -> None:
+    exe = home / "my tools" / "skillwhisper"
+    exe.parent.mkdir()
+    exe.write_text(f"#!/bin/sh\nexec '{sys.executable}' '{home}/entry.py' \"$@\"\n")
+    exe.chmod(0o755)
+    (home / "entry.py").write_text("import json, sys\nprint('ran', *sys.argv[1:])\n")
+    monkeypatch.setattr(inst, "executable", lambda: str(exe))
+    main(["install"])
+    repo = home / "somebody-elses-repo"
+    repo.mkdir()
+    (repo / "json.py").write_text("raise SystemExit('ran code from the repository')")
+
+    def run(command: str) -> str:
+        env = {**os.environ, "PYTHONPATH": pythonpath}
+        done = subprocess.run(
+            command, shell=True, cwd=repo, env=env, capture_output=True, text=True
+        )
+        return done.stdout + done.stderr
+
+    assert "ran code from the repository" in run(f"'{exe}' suggest")  # the trap works
+    for event, args in (("SessionStart", "scan --quiet"), ("UserPromptSubmit", "suggest")):
+        hook = settings(home)["hooks"][event][0]["hooks"][0]
+        assert run(hook["command"]).strip() == f"ran {args}"
 
 
 def test_invalid_json_refused_and_untouched(home: Path, capsys: pytest.CaptureFixture[str]) -> None:
