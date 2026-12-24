@@ -14,6 +14,7 @@ from typing import Any
 
 SKILL_NAME = "skillwhisper"
 MARKER = ".skillwhisper"  # proves the folder was installed by us
+PLUGIN_ENV = "SKILLWHISPER_PLUGIN"  # set by bin/skillwhisper, the launcher of the plugin
 PACKAGED_SKILL = Path(__file__).parent / "data" / SKILL_NAME
 # (event, subcommand args, extra hook fields; timeout in seconds)
 HOOKS: list[tuple[str, list[str], dict[str, Any]]] = [
@@ -92,6 +93,28 @@ def _save(path: Path, settings: dict[str, Any]) -> Path | None:
     return backup
 
 
+def plugin_enabled(settings: dict[str, Any]) -> bool:
+    """True if the user has Skillwhisper as a Claude Code plugin, which brings its own hooks."""
+    switches = settings.get("enabledPlugins")
+    return isinstance(switches, dict) and any(
+        # true, or a list of versions
+        bool(on) and str(key).split("@")[0] == SKILL_NAME
+        for key, on in switches.items()
+    )
+
+
+def hook_installed(home: Path, args: list[str]) -> bool:
+    """True if settings.json runs this command too, with an executable that still exists."""
+    settings = _load_settings(home / ".claude" / "settings.json")
+    event = next(event for event, known, _ in HOOKS if known == args)
+    return any(
+        _is_ours(handler, args) and Path(shlex.split(handler["command"])[0]).is_file()
+        for group in _event_groups(settings, event, create=False) or []
+        if isinstance(group, dict) and isinstance(group.get("hooks"), list)
+        for handler in group["hooks"]
+    )
+
+
 def install(home: Path) -> list[str]:
     """Return human-readable lines describing what changed."""
     claude = home / ".claude"
@@ -100,6 +123,8 @@ def install(home: Path) -> list[str]:
     if (target.exists() or target.is_symlink()) and not (target / MARKER).is_file():
         raise ValueError(f"{target} already exists and was not installed by skillwhisper")
     settings = _load_settings(settings_path)  # validate before touching anything
+    if os.environ.get(PLUGIN_ENV) or plugin_enabled(settings):
+        raise ValueError("the skillwhisper plugin already provides the hooks and the skill")
     exe = shlex.quote(executable())
     lines: list[str] = []
     for event, args, fields in HOOKS:

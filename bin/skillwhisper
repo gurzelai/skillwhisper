@@ -1,0 +1,22 @@
+#!/usr/bin/env -S python3 -I
+"""Run Skillwhisper from the Claude Code plugin, with the copy of PyYAML it ships.
+
+A script instead of `python -m`: that would also import modules from the current folder, which may
+be a repository somebody else wrote. `-I` closes the same door when PYTHONPATH includes it."""
+
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+
+if sys.version_info < (3, 10):
+    if sys.argv[1:] == ["suggest"]:
+        sys.exit(0)  # the prompt hook never gets in the way
+    sys.exit("skillwhisper needs Python 3.10 or later, and python3 is " + sys.version.split()[0])
+
+sys.path[:0] = [os.path.join(ROOT, "src"), os.path.join(ROOT, "vendor")]
+os.environ["SKILLWHISPER_PLUGIN"] = "1"
+
+from skillwhisper.cli import main  # noqa: E402
+
+sys.exit(main())

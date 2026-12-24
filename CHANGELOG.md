@@ -1,6 +1,11 @@
 # Changelog
 
-## 1.1.0 (2026-12-23)
+## 1.2.0 (unreleased)
+
+- New: Skillwhisper can be installed as a Claude Code plugin, with one command and nothing else to set up but Python 3.10. `pipx` is still the way to have the command in your own terminal.
+- `install` stops with an explanation when the plugin is enabled, and the plugin gives no hints while the hooks of `install` are in place, so that no hint appears twice.
+
+## 1.1.0 (2026-12-24)
 
 - Fixed: plugin skills came from the whole marketplace catalog, so skills of plugins you never installed were listed as yours. Only installed plugins are scanned now, and the plugin name is shown, with `(disabled)` when it is switched off.
 - Fixed: `search` with several words only matched the exact phrase. Now every word must appear, in any order, in the CLI and in the dashboard.

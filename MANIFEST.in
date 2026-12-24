@@ -1,2 +1,6 @@
 recursive-include evals *.py *.yaml
 recursive-include scripts *.py
+graft .claude-plugin
+graft bin
+graft hooks
+graft vendor

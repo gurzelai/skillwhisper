@@ -182,6 +182,8 @@ def cmd_uninstall(args: argparse.Namespace, home: Path) -> int:
 def cmd_suggest(args: argparse.Namespace, home: Path) -> int:
     """Hook entry point: never fails, never blocks Claude."""
     try:
+        if os.environ.get(installer.PLUGIN_ENV) and installer.hook_installed(home, ["suggest"]):
+            return 0  # the plugin and `install` together would show two hints
         out = suggester.run(home, sys.stdin.read(), os.environ.get("SKILLWHISPER_SUGGEST"))
         if out:
             print(json.dumps(out, ensure_ascii=False))
